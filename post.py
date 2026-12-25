@@ -45,7 +45,16 @@ def wait(cid):
 
 def container(ig, item):
     urls = [RAW + f for f in item['files']]
-    make = lambda **p: wait(api(ig + '/media', p)['id'])
+
+    def make(**p):
+        place = item.get('location')
+        if place and 'caption' in p:
+            try:
+                return wait(api(ig + '/media', {**p, 'location_id': place})['id'])
+            except RuntimeError as e:  # a post without its place is better than no post
+                print(item['id'], 'place not accepted:', e)
+        return wait(api(ig + '/media', p)['id'])
+
     if item['type'] == 'story':
         return make(media_type='STORIES', image_url=urls[0])
     if item['type'] == 'reel':
