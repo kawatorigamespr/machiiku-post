@@ -20,7 +20,7 @@
  {
   "id": "d1-post",
   "day": 1,
-  "time": "19:00",
+  "time": "09:00",
   "type": "post",
   "files": [
    "media/d1_post1.jpg"
@@ -48,7 +48,7 @@
  {
   "id": "d2-post",
   "day": 2,
-  "time": "19:00",
+  "time": "09:00",
   "type": "post",
   "files": [
    "media/d2_post1.jpg",
@@ -87,7 +87,7 @@
  {
   "id": "d3-reel",
   "day": 3,
-  "time": "19:00",
+  "time": "09:00",
   "type": "reel",
   "files": [
    "media/d3_reel.mp4"
@@ -124,7 +124,7 @@
  {
   "id": "d4-post",
   "day": 4,
-  "time": "19:00",
+  "time": "09:00",
   "type": "post",
   "files": [
    "media/d4_post1.jpg",
@@ -164,7 +164,7 @@
  {
   "id": "d5-post",
   "day": 5,
-  "time": "19:00",
+  "time": "09:00",
   "type": "post",
   "files": [
    "media/d5_post1.jpg",
@@ -203,7 +203,7 @@
  {
   "id": "d6-reel",
   "day": 6,
-  "time": "19:00",
+  "time": "09:00",
   "type": "reel",
   "files": [
    "media/d6_reel.mp4"
@@ -240,7 +240,7 @@
  {
   "id": "d7-post",
   "day": 7,
-  "time": "19:00",
+  "time": "09:00",
   "type": "post",
   "files": [
    "media/d7_post1.jpg"

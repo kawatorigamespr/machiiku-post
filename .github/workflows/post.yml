@@ -1,8 +1,7 @@
 name: post
 on:
-  schedule:  # UTC. JST 8, 12, 19 and 20 o'clock, with spare runs
-    - cron: '3,23,43 23,3,10,11 * * *'
-    - cron: '13,43 0,4,12 * * *'
+  schedule:  # UTC. JST 9 o'clock, with spare runs until 11:43
+    - cron: '3,23,43 0,1,2 * * *'
   workflow_dispatch:
 permissions:
   contents: write
