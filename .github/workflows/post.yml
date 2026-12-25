@@ -3,6 +3,8 @@ on:
   schedule:  # UTC. JST 8, 9, 12 and 20 o'clock, with spare runs for 3 hours
     - cron: '3,23,43 0-5,11-13,23 * * *'
   workflow_dispatch:
+  push:  # changing this file runs the posting program at once
+    paths: [run-now.txt]
 permissions:
   contents: write
 concurrency:

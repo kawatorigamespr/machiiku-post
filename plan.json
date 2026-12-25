@@ -1,5 +1,15 @@
 [
  {
+  "id": "test-story",
+  "day": 0,
+  "time": "16:40",
+  "type": "story",
+  "files": [
+   "media/test_story.jpg"
+  ],
+  "test": true
+ },
+ {
   "id": "d1-story1",
   "day": 1,
   "time": "08:00",

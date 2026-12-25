@@ -78,7 +78,7 @@ def due(plan, state, start, now):
 def run():
     state = load('state.json')
     config = load('config.json')
-    plan = [i for i in load('plan.json') if i['type'] != 'story' or i['day'] >= config['stories_from_day']]
+    plan = [i for i in load('plan.json') if i['type'] != 'story' or i['day'] >= config['stories_from_day'] or i.get('test')]
     items = due(plan, state, config['start_date'], dt.datetime.now(JST))
     print('due:', [i['id'] for i in items])
     ig = account() if items else None
