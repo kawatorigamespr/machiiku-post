@@ -1,0 +1,24 @@
+name: post
+on:
+  schedule:  # UTC. JST 8, 12, 19 and 20 o'clock, with spare runs
+    - cron: '3,23,43 23,3,10,11 * * *'
+    - cron: '13,43 0,4,12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: post
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -u post.py run
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}

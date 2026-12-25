@@ -1,0 +1,259 @@
+[
+ {
+  "id": "d1-story1",
+  "day": 1,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d1_story1.jpg"
+  ]
+ },
+ {
+  "id": "d1-story2",
+  "day": 1,
+  "time": "12:00",
+  "type": "story",
+  "files": [
+   "media/d1_story2.jpg"
+  ]
+ },
+ {
+  "id": "d1-post",
+  "day": 1,
+  "time": "19:00",
+  "type": "post",
+  "files": [
+   "media/d1_post1.jpg"
+  ],
+  "caption": "あなたの地元、育ててみませんか？\n\n日本全国1,747市区町村が舞台の\n「育てよう！広げよう！僕らの町育成ゲーム」を開発中です🚩\n\n最初の所持金は1万円。\n名所を買ってお金を増やし、となりの町へ領土を広げて、\nめざすは日本全国の制覇！\n\n開発の様子をここで発信していきます。\nあなたの地元はどこですか？コメントで教えてください👇\n\n#ゲーム開発 #個人開発 #街づくりゲーム #日本地図 #地元"
+ },
+ {
+  "id": "d1-story3",
+  "day": 1,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d1_story3.jpg"
+  ]
+ },
+ {
+  "id": "d2-story1",
+  "day": 2,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d2_story1.jpg"
+  ]
+ },
+ {
+  "id": "d2-post",
+  "day": 2,
+  "time": "19:00",
+  "type": "post",
+  "files": [
+   "media/d2_post1.jpg",
+   "media/d2_post2.jpg",
+   "media/d2_post3.jpg"
+  ],
+  "caption": "遊び方は、とてもシンプル。\n\n① 名所を買う\n② お金が増える\n③ となりの町へ広げる\n\nあとは日本制覇まで、くり返すだけ！\nあなたなら、どの町から始めますか？\n\n#ゲーム開発 #個人開発 #街づくりゲーム #日本地図 #シミュレーションゲーム"
+ },
+ {
+  "id": "d2-story3",
+  "day": 2,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d2_story3.jpg"
+  ]
+ },
+ {
+  "id": "d3-story1",
+  "day": 3,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d3_story1.jpg"
+  ]
+ },
+ {
+  "id": "d3-story2",
+  "day": 3,
+  "time": "12:00",
+  "type": "story",
+  "files": [
+   "media/d3_story2.jpg"
+  ]
+ },
+ {
+  "id": "d3-reel",
+  "day": 3,
+  "time": "19:00",
+  "type": "reel",
+  "files": [
+   "media/d3_reel.mp4"
+  ],
+  "caption": "地図が自分の色に染まっていくのが、気持ちいい。\n\n播磨町から始めて、めざせ、兵庫県制覇！\nそして富山県では、ついに県が金色に！\n\n市区町村をすべて買うと、県が金色に輝いて生産力が1.5倍に✨\n最初に制覇したい都道府県はどこですか？\n\n#ゲーム開発 #個人開発 #街づくりゲーム #日本地図 #都道府県"
+ },
+ {
+  "id": "d3-story3",
+  "day": 3,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d3_story3.jpg"
+  ]
+ },
+ {
+  "id": "d4-story1",
+  "day": 4,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d4_story1.jpg"
+  ]
+ },
+ {
+  "id": "d4-story2",
+  "day": 4,
+  "time": "12:00",
+  "type": "story",
+  "files": [
+   "media/d4_story2.jpg"
+  ]
+ },
+ {
+  "id": "d4-post",
+  "day": 4,
+  "time": "19:00",
+  "type": "post",
+  "files": [
+   "media/d4_post1.jpg",
+   "media/d4_post2.jpg",
+   "media/d4_post3.jpg",
+   "media/d4_post4.jpg"
+  ],
+  "caption": "地理好き、旅行好き、鉄道好きの方へ。\n\n実在の名所を買い集めて、町を育てるゲームです。\n日本三景、現存十二天守、新幹線の沿線…\n揃えると発動する「コンボ」は全部で105種類🗾\n\nどのコンボから狙いますか？\n\n※価格や効果はゲーム上の架空の設定です。実際の施設や自治体とは関係ありません。\n\n#ゲーム開発 #個人開発 #地理好き #日本三景 #現存十二天守"
+ },
+ {
+  "id": "d4-story3",
+  "day": 4,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d4_story3.jpg"
+  ]
+ },
+ {
+  "id": "d5-story1",
+  "day": 5,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d5_story1.jpg"
+  ]
+ },
+ {
+  "id": "d5-story2",
+  "day": 5,
+  "time": "12:00",
+  "type": "story",
+  "files": [
+   "media/d5_story2.jpg"
+  ]
+ },
+ {
+  "id": "d5-post",
+  "day": 5,
+  "time": "19:00",
+  "type": "post",
+  "files": [
+   "media/d5_post1.jpg",
+   "media/d5_post2.jpg",
+   "media/d5_post3.jpg"
+  ],
+  "caption": "北海道は雪、でも沖縄は晴れ。\n\n「僕らの町育成ゲーム」では20秒で1日が進み、\n地域と季節に合わせて天気が変わります☀️☔⛄\n\nあなたの地元は、どの季節が一番好きですか？\n\n#ゲーム開発 #個人開発 #街づくりゲーム #日本の四季 #地元"
+ },
+ {
+  "id": "d5-story3",
+  "day": 5,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d5_story3.jpg"
+  ]
+ },
+ {
+  "id": "d6-story1",
+  "day": 6,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d6_story1.jpg"
+  ]
+ },
+ {
+  "id": "d6-story2",
+  "day": 6,
+  "time": "12:00",
+  "type": "story",
+  "files": [
+   "media/d6_story2.jpg"
+  ]
+ },
+ {
+  "id": "d6-reel",
+  "day": 6,
+  "time": "19:00",
+  "type": "reel",
+  "files": [
+   "media/d6_reel.mp4"
+  ],
+  "caption": "のんびり町づくり…のはずが、銀行強盗だ！🚨\n\nパトカーが地図の上を追いかけます。\n逃げ足の速い強盗や指名手配犯、\nそして「怪盗ミミズク」が現れることも…🦉\n\n#ゲーム開発 #個人開発 #街づくりゲーム #インディーゲーム #スマホゲーム"
+ },
+ {
+  "id": "d6-story3",
+  "day": 6,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d6_story3.jpg"
+  ]
+ },
+ {
+  "id": "d7-story1",
+  "day": 7,
+  "time": "08:00",
+  "type": "story",
+  "files": [
+   "media/d7_story1.jpg"
+  ]
+ },
+ {
+  "id": "d7-story2",
+  "day": 7,
+  "time": "12:00",
+  "type": "story",
+  "files": [
+   "media/d7_story2.jpg"
+  ]
+ },
+ {
+  "id": "d7-post",
+  "day": 7,
+  "time": "19:00",
+  "type": "post",
+  "files": [
+   "media/d7_post1.jpg"
+  ],
+  "caption": "1週間、見てくださってありがとうございました！\n\n「僕らの町育成ゲーム」は、Android向けに開発中です。\n無料で遊べます！\n配信のお知らせはこのアカウントで発信するので、\nフォローしてお待ちください🚩\n\n「うちの町のここを入れてほしい！」という名所があれば、\nぜひコメントで教えてください。\n\n#ゲーム開発 #個人開発 #街づくりゲーム #Androidゲーム #日本地図"
+ },
+ {
+  "id": "d7-story3",
+  "day": 7,
+  "time": "20:00",
+  "type": "story",
+  "files": [
+   "media/d7_story3.jpg"
+  ]
+ }
+]
