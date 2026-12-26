@@ -155,8 +155,11 @@ def run():
 def check():
     org, c = channel()
     note({k: v for k, v in c.items() if k != 'id'})
-    for at, p in sorted(posts(org, c, dt.datetime.now(JST) - dt.timedelta(days=2)).items())[-8:]:
-        note(at + ' ' + json.dumps({k: v for k, v in p.items() if k != 'id'}, ensure_ascii=False))
+    f = 'edges { node { id status dueAt sentAt createdAt externalLink schedulingType error { message rawError } } }'
+    for name, x in (('all', {}), ('channel', {'filter': {'channelIds': [c['id']]}}),
+                    ('since', {'filter': {'channelIds': [c['id']], 'startDate': iso(dt.datetime.now(JST) - dt.timedelta(days=2))}})):
+        q = gql('query($i: PostsInput!) { posts(first: 20, input: $i) { ' + f + ' } }', i={'organizationId': org, **x})
+        note(name + ' ' + json.dumps([e['node'] for e in q['posts']['edges'] or []], ensure_ascii=False))
 
 
 if __name__ == '__main__':
