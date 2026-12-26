@@ -102,6 +102,26 @@ def pause_minutes(error):
     return 0
 
 
+def published(ig, item, since):
+    """The id of a post or reel that went live although Instagram answered with an error, else None.
+
+    Makes a single request. Any doubt counts as not published.
+    """
+    if item['type'] == 'story':
+        return None
+    time.sleep(30)  # give it time to appear
+    key = ''.join(item['caption'].split())[:60]
+    try:
+        for m in api(ig + '/media?fields=id,caption,timestamp&limit=5')['data']:
+            at = dt.datetime.strptime(m['timestamp'], '%Y-%m-%dT%H:%M:%S%z')
+            if at >= since and ''.join(m.get('caption', '').split())[:60] == key:
+                return m['id']
+        print(item['id'], 'is not on the profile')
+    except (RuntimeError, OSError, KeyError, ValueError) as e:
+        print(item['id'], 'could not be checked:', e)
+    return None
+
+
 def run():
     end = dt.datetime.now(JST) + LOOKAHEAD  # items up to here are waited for
     ig, last, failed = None, None, False
@@ -137,11 +157,19 @@ def run():
             state[i['id']] = 'started'
             save(state, f"start {i['id']}")
             started = True
+            since = dt.datetime.now(JST) - dt.timedelta(minutes=1)
             state[i['id']] = api(ig + '/media_publish', {'creation_id': cid})['id']
             save(state, f"posted {i['id']}")
             print('posted', i['id'], flush=True)
         except (RuntimeError, OSError) as e:
             print(i['id'], 'failed:', e, flush=True)
+            live = published(ig, i, since) if started and pause_minutes(e) == 60 else None
+            if live:  # no need to wait: it was published in spite of the error
+                print(i['id'], 'is live in spite of the error', flush=True)
+                state[i['id']] = live
+                save(state, f"posted {i['id']}")
+                last = dt.datetime.now(JST)
+                continue
             failed = True
             later = dt.datetime.now(JST) + dt.timedelta(minutes=pause_minutes(e) or 60)
             if pause_minutes(e):
