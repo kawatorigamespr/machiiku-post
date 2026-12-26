@@ -92,6 +92,45 @@ def refresh():
     subprocess.run(['git', 'pull', '--rebase'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
+def github(path, post=None):
+    req = urllib.request.Request(
+        'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + path,
+        data=json.dumps(post).encode() if post is not None else None,
+        headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def notify(text):
+    """Tell the owner by a GitHub notification mail: one issue a day, one comment per message.
+
+    A problem here must never stop the posting.
+    """
+    if not os.environ.get('GH_TOKEN'):
+        return
+    now = dt.datetime.now(JST)
+    title = f'{now.month}月{now.day}日の投稿のお知らせ'
+    body = f"{text}\n\n（{now.hour}:{now.minute:02d} 自動のお知らせ）\n\n@{os.environ.get('GITHUB_REPOSITORY_OWNER', '')}"
+    try:
+        same = [x for x in github('/issues?state=open&per_page=20')
+                if x['title'] == title and x['user']['login'] == 'github-actions[bot]']
+        if same:
+            github(f"/issues/{same[0]['number']}/comments", {'body': body})
+        else:
+            github('/issues', {'title': title, 'body': body})
+    except Exception as e:
+        print('notice not sent:', e, flush=True)
+
+
+def label(item, start):
+    """12月27日、朝の分（9時台）のリール"""
+    day = dt.date.fromisoformat(start) + dt.timedelta(days=item['day'] - 1)
+    hour = int(item['time'][:2])
+    part = '朝' if hour < 12 else '昼' if hour < 16 else '夕方' if hour < 19 else '夜'
+    kind = {'reel': 'リール', 'post': '投稿', 'story': 'ストーリー'}[item['type']]
+    return f'{day.month}月{day.day}日、{part}の分（{hour}時台）の{kind}'
+
+
 def pause_minutes(error):
     """Minutes to stay away from Instagram after an error, 0 if only this item failed."""
     e = str(error)
@@ -150,6 +189,8 @@ def run():
             time.sleep((GAP - (now - last)).total_seconds())
             continue
         i, started = items[0], False
+        name = label(i, config['start_date'])
+        done = name + ('を公開しました。' if i['type'] == 'post' else 'を投稿しました。')
         try:
             ig = ig or account()
             cid = container(ig, i)
@@ -161,6 +202,7 @@ def run():
             state[i['id']] = api(ig + '/media_publish', {'creation_id': cid})['id']
             save(state, f"posted {i['id']}")
             print('posted', i['id'], flush=True)
+            notify(done)
         except (RuntimeError, OSError) as e:
             print(i['id'], 'failed:', e, flush=True)
             live = published(ig, i, since) if started and pause_minutes(e) == 60 else None
@@ -169,6 +211,7 @@ def run():
                 state[i['id']] = live
                 save(state, f"posted {i['id']}")
                 last = dt.datetime.now(JST)
+                notify(done)
                 continue
             failed = True
             later = dt.datetime.now(JST) + dt.timedelta(minutes=pause_minutes(e) or 60)
@@ -178,6 +221,10 @@ def run():
                 state.setdefault('_retry', {})[i['id']] = later.isoformat()
             if pause_minutes(e) or not started:
                 save(state, 'wait after an error')
+            if started:
+                notify(name + 'は、エラーが出て、公開できたか確認できませんでした。プロフィールに出ているか見てください。')
+            else:
+                notify(name + f'は、エラーでまだ投稿できていません。{later.hour}:{later.minute:02d}以降に、間に合えば自動でもう一度試します。')
         last = dt.datetime.now(JST)
     if failed:
         sys.exit(1)
@@ -187,5 +234,7 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['check']:
         account()
         print('connection ok; nothing was posted')
+    elif sys.argv[1:] == ['mailtest']:
+        notify('これは確認用のメールです。これからは「12月27日、朝の分（9時台）のリールを投稿しました。」のように届きます。')
     else:
         run()

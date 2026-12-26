@@ -1,0 +1,19 @@
+name: mailtest
+on:
+  push:  # changing this file sends one test notice; Instagram is not contacted
+    paths: [mail-test.txt]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+      - run: python3 -u post.py mailtest
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -7,6 +7,7 @@ on:
     paths: [run-now.txt]
 permissions:
   contents: write
+  issues: write  # the notices by mail
 concurrency:
   group: post
 jobs:
@@ -26,3 +27,4 @@ jobs:
           python3 -u post.py run
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
