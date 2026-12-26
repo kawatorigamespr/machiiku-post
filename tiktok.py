@@ -66,9 +66,25 @@ def minute(s):
     return dt.datetime.fromisoformat(s.replace('Z', '+00:00')).astimezone(JST).strftime('%Y-%m-%d %H:%M')
 
 
+def download(file):
+    """The video from GitHub: its public address first, its API when that is busy."""
+    api = urllib.request.Request(f"https://api.github.com/repos/{os.environ.get('GITHUB_REPOSITORY')}/contents/{file}",
+                                 headers={'Authorization': f"Bearer {os.environ.get('GH_TOKEN')}", 'Accept': 'application/vnd.github.raw+json'})
+    for n, source in enumerate((RAW + file, api, RAW + file, api)):
+        try:
+            with urllib.request.urlopen(source, timeout=120) as r:
+                data = r.read()
+            if data[4:8] == b'ftyp':
+                return data
+            print(file, 'is not a video', len(data))
+        except OSError as e:
+            print(file, 'download:', e, flush=True)
+        time.sleep(10 * (n + 1))
+    raise RuntimeError(f'{file} could not be downloaded')
+
+
 def upload(org, file):
-    with urllib.request.urlopen(RAW + file, timeout=120) as r:
-        data = r.read()
+    data = download(file)
     b = lambda s: base64.b64encode(s.encode()).decode()
     a = call('https://uploads.buffer.com/uploads', data, {
         'Tus-Resumable': '1.0.0', 'Content-Type': 'application/offset+octet-stream', 'Upload-Length': str(len(data)),
@@ -145,14 +161,22 @@ def run():
         post.notify('【TikTok】BufferとTikTokの接続が切れているか、止まっています。Bufferの画面を見てください。')
         raise RuntimeError('the channel cannot post')
     free = QUEUE - sum(p['status'] in ('scheduled', 'sending') for p in known.values())
+    failed = 0
     for i in sorted(plan, key=when):
-        if free <= 0:
+        if free <= 0 or failed >= 2:
             break
         if when(i) > now + LEAD and i['at'] not in known:
-            p = schedule(org, ch, i)
+            try:
+                p = schedule(org, ch, i)
+            except (RuntimeError, OSError) as e:  # the next run tries it again, days ahead of its time
+                note(f"{i['at']} {i['file']}: {e}", 'warning')
+                failed += 1
+                continue
             note(f"scheduled {i['at']} {i['file']} {p['status']}")
             free -= 1
             time.sleep(2)
+    if failed:
+        raise RuntimeError(f'{failed} could not be scheduled; the next run tries again')
 
 
 def check():
