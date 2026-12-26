@@ -8,6 +8,8 @@ RAW = 'https://raw.githubusercontent.com/kawatorigamespr/machiiku-post/main/'
 USER = 'machi_iku.game'
 JST = dt.timezone(dt.timedelta(hours=9))
 WINDOW = dt.timedelta(hours=3)  # skip anything later than this
+LOOKAHEAD = dt.timedelta(minutes=55)
+GAP = dt.timedelta(minutes=3)  # never publish faster than this
 
 
 def load(name):
@@ -33,13 +35,13 @@ def account():
 
 
 def wait(cid):
-    for _ in range(60):
+    for _ in range(30):
         s = api(cid + '?fields=status_code,status')
         if s['status_code'] == 'FINISHED':
             return cid
         if s['status_code'] != 'IN_PROGRESS':
             raise RuntimeError(f'container: {s}')
-        time.sleep(5)
+        time.sleep(10)
     raise RuntimeError('container timed out')
 
 
@@ -52,6 +54,8 @@ def container(ig, item):
             try:
                 return wait(api(ig + '/media', {**p, 'location_id': place})['id'])
             except RuntimeError as e:  # a post without its place is better than no post
+                if pause_minutes(e):
+                    raise
                 print(item['id'], 'place not accepted:', e)
         return wait(api(ig + '/media', p)['id'])
 
@@ -84,27 +88,69 @@ def due(plan, state, start, now):
     return out
 
 
+def refresh():
+    subprocess.run(['git', 'pull', '--rebase'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+
+
+def pause_minutes(error):
+    """Minutes to stay away from Instagram after an error, 0 if only this item failed."""
+    e = str(error)
+    if 'access blocked' in e or '5258005' in e:
+        return 360
+    if any(c in e for c in ('2207051', '"code":4,', '"code":17,', '"code":32,', '"code":368,', '"code":190,', 'HTTP 429')):
+        return 60
+    return 0
+
+
 def run():
-    state = load('state.json')
-    config = load('config.json')
-    plan = [i for i in load('plan.json') if i['type'] != 'story' or i['day'] >= config['stories_from_day'] or i.get('test')]
-    items = due(plan, state, config['start_date'], dt.datetime.now(JST))
-    print('due:', [i['id'] for i in items])
-    ig = account() if items else None
-    failed = False
-    for i in items:
-        try:
-            cid = container(ig, i)
-        except Exception as e:  # nothing published yet: the next run retries
-            print(i['id'], 'not ready:', e)
-            failed = True
+    end = dt.datetime.now(JST) + LOOKAHEAD  # items up to here are waited for
+    ig, last, failed = None, None, False
+    while True:
+        refresh()  # the schedule may have been changed while waiting
+        state, config = load('state.json'), load('config.json')
+        now = dt.datetime.now(JST)
+        if state.get('_pause', '') > now.isoformat():
+            print('paused until', state['_pause'])
+            break
+        plan = [i for i in load('plan.json') if i['type'] != 'story' or i['day'] >= config['stories_from_day'] or i.get('test')]
+        retry = state.get('_retry', {})
+        items = [i for i in due(plan, state, config['start_date'], now) if retry.get(i['id'], '') <= now.isoformat()]
+        if not items:
+            t = now
+            while t < end and not due(plan, state, config['start_date'], t):
+                t += dt.timedelta(minutes=1)
+            coming = [x for x in due(plan, state, config['start_date'], t) if x['id'] not in retry]
+            if t >= end or not coming:
+                break
+            t = t.replace(second=0, microsecond=0)
+            print('waiting for', [x['id'] for x in coming], t, flush=True)
+            time.sleep(max(1, (t - now).total_seconds() + 1))
             continue
-        # Recorded before publishing, so an unclear result is never posted twice.
-        state[i['id']] = 'started'
-        save(state, f"start {i['id']}")
-        state[i['id']] = api(ig + '/media_publish', {'creation_id': cid})['id']
-        save(state, f"posted {i['id']}")
-        print('posted', i['id'])
+        if last and now - last < GAP:
+            time.sleep((GAP - (now - last)).total_seconds())
+            continue
+        i, started = items[0], False
+        try:
+            ig = ig or account()
+            cid = container(ig, i)
+            # Recorded before publishing, so an unclear result is never posted twice.
+            state[i['id']] = 'started'
+            save(state, f"start {i['id']}")
+            started = True
+            state[i['id']] = api(ig + '/media_publish', {'creation_id': cid})['id']
+            save(state, f"posted {i['id']}")
+            print('posted', i['id'], flush=True)
+        except (RuntimeError, OSError) as e:
+            print(i['id'], 'failed:', e, flush=True)
+            failed = True
+            later = dt.datetime.now(JST) + dt.timedelta(minutes=pause_minutes(e) or 60)
+            if pause_minutes(e):
+                state['_pause'] = later.isoformat()
+            elif not started:
+                state.setdefault('_retry', {})[i['id']] = later.isoformat()
+            if pause_minutes(e) or not started:
+                save(state, 'wait after an error')
+        last = dt.datetime.now(JST)
     if failed:
         sys.exit(1)
 
