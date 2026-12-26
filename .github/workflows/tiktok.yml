@@ -1,5 +1,8 @@
 name: tiktok
 on:
+  schedule:  # UTC: shortly after 9, 12, 16 and 20 o'clock JST
+    - cron: '23 0,3,7,11 * * *'
+  workflow_dispatch:
   push:  # changing this file runs the program at once
     paths: [tiktok-now.txt]
 permissions:
