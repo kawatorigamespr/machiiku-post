@@ -1,0 +1,18 @@
+name: tiktok-check
+on:
+  push:  # changing this file checks the connection to Buffer; nothing is posted
+    paths: [tiktok-check.txt]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+      - run: python3 -u tiktok.py check
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
