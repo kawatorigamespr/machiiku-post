@@ -50,10 +50,11 @@ def channel():
     raise RuntimeError(f'no TikTok channel in Buffer, only {seen}')
 
 
-def posts(org, ch, since):
-    """The posts Buffer knows, by the minute they are due."""
-    q = gql('query($i: PostsInput!) { posts(first: 60, input: $i) { edges { node { id status dueAt sentAt externalLink error { message rawError } } } } }',
-            i={'organizationId': org, 'filter': {'channelIds': [ch['id']], 'startDate': iso(since)}})
+def posts(org, ch):
+    """The latest posts Buffer knows, by the minute they are due. (Its startDate filter returns nothing.)"""
+    q = gql('query($i: PostsInput!) { posts(first: 50, input: $i) { edges { node { id status dueAt sentAt externalLink error { message rawError } } } } }',
+            i={'organizationId': org, 'filter': {'channelIds': [ch['id']]},
+               'sort': [{'field': 'dueAt', 'direction': 'desc'}]})
     return {minute(e['node']['dueAt']): e['node'] for e in q['posts']['edges'] or [] if e['node']['dueAt']}
 
 
@@ -136,7 +137,9 @@ def run():
     plan = json.loads((ROOT / 'tiktok_plan.json').read_text(encoding='utf-8'))
     now = dt.datetime.now(JST)
     org, ch = channel()
-    known = posts(org, ch, now - dt.timedelta(days=3))
+    known = posts(org, ch)
+    if not known and branch():
+        raise RuntimeError('Buffer returned no posts; stopping, so that nothing is scheduled twice')
     tell(plan, known, now)
     if ch['isDisconnected'] or ch['isLocked'] or ch['isQueuePaused']:
         post.notify('【TikTok】BufferとTikTokの接続が切れているか、止まっています。Bufferの画面を見てください。')
@@ -155,11 +158,8 @@ def run():
 def check():
     org, c = channel()
     note({k: v for k, v in c.items() if k != 'id'})
-    f = 'edges { node { id status dueAt sentAt createdAt externalLink schedulingType error { message rawError } } }'
-    for name, x in (('all', {}), ('channel', {'filter': {'channelIds': [c['id']]}}),
-                    ('since', {'filter': {'channelIds': [c['id']], 'startDate': iso(dt.datetime.now(JST) - dt.timedelta(days=2))}})):
-        q = gql('query($i: PostsInput!) { posts(first: 20, input: $i) { ' + f + ' } }', i={'organizationId': org, **x})
-        note(name + ' ' + json.dumps([e['node'] for e in q['posts']['edges'] or []], ensure_ascii=False))
+    for at, p in sorted(posts(org, c).items())[-14:]:
+        note(at + ' ' + json.dumps({k: v for k, v in p.items() if k != 'id'}, ensure_ascii=False))
 
 
 if __name__ == '__main__':
