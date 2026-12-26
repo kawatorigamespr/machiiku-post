@@ -28,12 +28,15 @@ def note(text):
 
 
 def channel():
+    seen = []
     for o in gql('{ account { organizations { id } } }')['account']['organizations']:
+        seen.append('organization')
         for c in gql('query($i: ChannelsInput!) { channels(input: $i) { id name service type isDisconnected isLocked isQueuePaused } }',
                      i={'organizationId': o['id']})['channels']:
+            seen.append(c['service'])
             if c['service'] == 'tiktok':
                 return o['id'], c
-    raise RuntimeError('no TikTok channel in Buffer')
+    raise RuntimeError(f'no TikTok channel in Buffer; organizations and channels seen: {seen}')
 
 
 def check():
