@@ -1,6 +1,18 @@
-"""Schedule reels on TikTok through Buffer. Usage: tiktok.py check"""
-import json, os, sys
+"""Schedule reels on TikTok through Buffer's free plan. Usage: tiktok.py [check|run]
+
+Buffer holds at most 10 scheduled posts, so every run tops them up from tiktok_plan.json
+and tells the owner by mail what has been published. Nothing is stored in the main branch:
+what was already scheduled is read from Buffer, and which mails were sent is kept in the
+tiktok-state branch.
+"""
+import base64, datetime as dt, json, os, pathlib, sys, time
 import urllib.error, urllib.request
+import post
+
+ROOT = pathlib.Path(__file__).resolve().parent
+JST, RAW = post.JST, post.RAW
+QUEUE = 10  # Buffer's free plan
+LEAD = dt.timedelta(minutes=5)  # an item closer than this is too late to schedule
 
 
 def call(url, data, headers):
@@ -8,7 +20,7 @@ def call(url, data, headers):
         'Authorization': 'Bearer ' + os.environ['BUFFER_API_KEY'].strip(),
         'User-Agent': 'post-scheduler/1.0', **headers})
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=180) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         raise RuntimeError(f'HTTP {e.code}: {e.read().decode(errors="replace")[:600]}') from None
@@ -22,37 +34,134 @@ def gql(query, **variables):
     return r['data']
 
 
-def note(text):
+def note(text, kind='notice'):
     """Shown on the run's page, which can be read without the log."""
-    print('::notice::' + str(text).replace('%', '%25').replace('\r', ' ').replace('\n', ' '), flush=True)
+    print(f'::{kind}::' + str(text).replace('%', '%25').replace('\r', ' ').replace('\n', ' '), flush=True)
 
 
 def channel():
     seen = []
     for o in gql('{ account { organizations { id } } }')['account']['organizations']:
-        seen.append('organization')
         for c in gql('query($i: ChannelsInput!) { channels(input: $i) { id name service type isDisconnected isLocked isQueuePaused } }',
                      i={'organizationId': o['id']})['channels']:
             seen.append(c['service'])
             if c['service'] == 'tiktok':
                 return o['id'], c
-    raise RuntimeError(f'no TikTok channel in Buffer; organizations and channels seen: {seen}')
+    raise RuntimeError(f'no TikTok channel in Buffer, only {seen}')
+
+
+def posts(org, ch, since):
+    """The posts Buffer knows, by the minute they are due."""
+    q = gql('query($i: PostsInput!) { posts(first: 60, input: $i) { edges { node { id status dueAt sentAt externalLink error { message rawError } } } } }',
+            i={'organizationId': org, 'filter': {'channelIds': [ch['id']], 'startDate': iso(since)}})
+    return {minute(e['node']['dueAt']): e['node'] for e in q['posts']['edges'] or [] if e['node']['dueAt']}
+
+
+def iso(t):
+    return t.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+
+
+def minute(s):
+    return dt.datetime.fromisoformat(s.replace('Z', '+00:00')).astimezone(JST).strftime('%Y-%m-%d %H:%M')
+
+
+def upload(org, file):
+    with urllib.request.urlopen(RAW + file, timeout=120) as r:
+        data = r.read()
+    b = lambda s: base64.b64encode(s.encode()).decode()
+    a = call('https://uploads.buffer.com/uploads', data, {
+        'Tus-Resumable': '1.0.0', 'Content-Type': 'application/offset+octet-stream', 'Upload-Length': str(len(data)),
+        'Upload-Metadata': f'filename {b(os.path.basename(file))},organizationId {b(org)}'})
+    if a.get('status') != 'ready':
+        raise RuntimeError(f"upload: {a.get('status')}")
+    return a['id']
+
+
+def schedule(org, ch, item):
+    r = gql('mutation($i: CreatePostInput!) { createPost(input: $i) { __typename ... on PostActionSuccess { post { id status dueAt } } ... on MutationError { message } } }',
+            i={'channelId': ch['id'], 'text': item['caption'], 'schedulingType': 'automatic', 'mode': 'customScheduled',
+               'dueAt': iso(when(item)), 'assets': [{'video': {'id': upload(org, item['file'])}}],
+               'metadata': {'tiktok': {'isBrandOrganic': True}}})['createPost']  # labelled as promotional
+    if 'post' not in r:
+        raise RuntimeError(f"{r['__typename']}: {r.get('message')}")
+    return r['post']
+
+
+def when(item):
+    return dt.datetime.strptime(item['at'], '%Y-%m-%d %H:%M').replace(tzinfo=JST)
+
+
+def branch(data=None):
+    """Read (or write) the list of times already told by mail."""
+    url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/told.json"
+    head = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
+    with urllib.request.urlopen(urllib.request.Request(url + '?ref=tiktok-state', headers=head), timeout=30) as r:
+        old = json.load(r)
+    if data is None:
+        return json.loads(base64.b64decode(old['content']))
+    body = {'message': 'told by mail', 'branch': 'tiktok-state', 'sha': old['sha'],
+            'content': base64.b64encode(json.dumps(data, indent=1).encode()).decode()}
+    urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), head, method='PUT'), timeout=30).close()
+
+
+def label(item):
+    t = when(item)
+    part = '朝' if t.hour < 12 else '昼' if t.hour < 16 else '夕方' if t.hour < 19 else '夜'
+    return f'【TikTok】{t.month}月{t.day}日、{part}の分（{t.hour}時台）のリール'
+
+
+def tell(plan, known, now):
+    """One mail for each item that was published or failed since the last run."""
+    told = branch()
+    news = []
+    for i in plan:
+        p = known.get(i['at'])
+        if i['at'] in told or not now - dt.timedelta(days=2) < when(i) <= now:
+            continue
+        if p and p['status'] == 'sent':
+            news.append((i['at'], label(i) + 'を投稿しました。'))
+        elif p and p['status'] == 'error':
+            why = (p.get('error') or {}).get('message') or ''
+            news.append((i['at'], label(i) + f'は、エラーで投稿できませんでした。\n\n理由: {why}'))
+        elif now - when(i) > dt.timedelta(hours=2):
+            news.append((i['at'], label(i) + 'は、投稿できたか確認できませんでした。TikTokを見てください。'))
+    if news:
+        branch(sorted([*told, *(a for a, _ in news)])[-40:])  # saved first, so no mail is sent twice
+        for _, text in news:
+            post.notify(text)
+            note(text)
+
+
+def run():
+    plan = json.loads((ROOT / 'tiktok_plan.json').read_text(encoding='utf-8'))
+    now = dt.datetime.now(JST)
+    org, ch = channel()
+    known = posts(org, ch, now - dt.timedelta(days=3))
+    tell(plan, known, now)
+    if ch['isDisconnected'] or ch['isLocked'] or ch['isQueuePaused']:
+        post.notify('【TikTok】BufferとTikTokの接続が切れているか、止まっています。Bufferの画面を見てください。')
+        raise RuntimeError('the channel cannot post')
+    free = QUEUE - sum(p['status'] in ('scheduled', 'sending') for p in known.values())
+    for i in sorted(plan, key=when):
+        if free <= 0:
+            break
+        if when(i) > now + LEAD and i['at'] not in known:
+            p = schedule(org, ch, i)
+            note(f"scheduled {i['at']} {i['file']} {p['status']}")
+            free -= 1
+            time.sleep(2)
 
 
 def check():
     org, c = channel()
     note({k: v for k, v in c.items() if k != 'id'})
-    q = gql('query($i: PostsInput!) { posts(first: 20, input: $i) { edges { node { status dueAt } } } }',
-            i={'organizationId': org, 'filter': {'channelIds': [c['id']]}})
-    note('posts: ' + json.dumps([e['node'] for e in q['posts']['edges'] or []]))
-    t = gql('{ a: __type(name: "PostStatus") { enumValues { name } } b: __type(name: "ShareMode") { enumValues { name } }'
-            ' c: __type(name: "PostPublishingError") { fields { name } } }')
-    note(json.dumps(t))
+    for at, p in sorted(posts(org, c, dt.datetime.now(JST) - dt.timedelta(days=2)).items())[-8:]:
+        note(at + ' ' + json.dumps({k: v for k, v in p.items() if k != 'id'}, ensure_ascii=False))
 
 
 if __name__ == '__main__':
     try:
-        {'check': check}[sys.argv[1]]()
+        {'check': check, 'run': run}[sys.argv[1]]()
     except Exception as e:
-        print('::error::' + str(e).replace('\n', ' '), flush=True)
+        note(f'{type(e).__name__}: {e}', 'error')
         sys.exit(1)

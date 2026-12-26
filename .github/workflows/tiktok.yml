@@ -1,0 +1,22 @@
+name: tiktok
+on:
+  push:  # changing this file runs the program at once
+    paths: [tiktok-now.txt]
+permissions:
+  contents: write  # the tiktok-state branch
+  issues: write  # the notices by mail
+concurrency:
+  group: tiktok
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+      - run: python3 -u tiktok.py run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
