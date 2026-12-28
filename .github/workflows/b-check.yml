@@ -1,0 +1,23 @@
+name: b-check
+on:
+  push:  # changing this file looks at the connections; nothing is posted
+    paths: [b/check.txt]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            b
+      - run: python3 -u b_check.py
+        env:
+          CHANNEL: b
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY_B }}

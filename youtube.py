@@ -7,7 +7,7 @@ the youtube-state branch; the channel itself is read too, so nothing is uploaded
 import base64, datetime as dt, json, os, pathlib, sys, time
 import urllib.error, urllib.parse, urllib.request
 import post
-from tiktok import JST, download, iso, note, when
+from tiktok import CHANNEL, JST, download, iso, note, other, when
 
 ROOT = pathlib.Path(__file__).resolve().parent
 API = 'https://www.googleapis.com/youtube/v3/'
@@ -17,6 +17,8 @@ LEAD = dt.timedelta(minutes=15)  # an item closer than this is too late to uploa
 MOST = 6  # uploads in one run
 NEAR = dt.timedelta(hours=1)
 TOKEN = []
+BOOK = f"youtube{'-' + CHANNEL if CHANNEL else ''}.json"
+GAME = '僕らの町育成ゲーム'  # the channel of the game
 
 
 class Refused(RuntimeError):
@@ -51,6 +53,8 @@ def channel():
     items = get('channels', part='snippet,contentDetails,status', mine='true').get('items')
     if not items:
         raise RuntimeError('this Google account has no YouTube channel')
+    if CHANNEL and GAME in items[0]['snippet']['title']:
+        raise RuntimeError('this key belongs to the channel of the game')  # never mix the two
     return items[0]
 
 
@@ -96,12 +100,17 @@ def upload(item):
 
 def branch(data=None):
     """Read (or write) {'ids': {time: video id}, 'told': [times told by mail]}."""
-    url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/youtube.json"
+    url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/{BOOK}"
     head = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
-    old = send(url + '?ref=youtube-state', headers=head)[1]
+    try:
+        old = send(url + '?ref=youtube-state', headers=head)[1]
+    except RuntimeError as e:
+        if 'HTTP 404' not in str(e) or not CHANNEL:
+            raise
+        old = {'content': base64.b64encode(b'{"ids": {}, "told": []}').decode()}  # the first time
     if data is None:
         return json.loads(base64.b64decode(old['content']))
-    body = {'message': 'uploads', 'branch': 'youtube-state', 'sha': old['sha'],
+    body = {'message': 'uploads', 'branch': 'youtube-state', **({'sha': old['sha']} if 'sha' in old else {}),
             'content': base64.b64encode(json.dumps(data, indent=1).encode()).decode()}
     send(url, json.dumps(body).encode(), head, 'PUT')
 
@@ -109,7 +118,7 @@ def branch(data=None):
 def label(item):
     t = when(item)
     part = '朝' if t.hour < 12 else '昼' if t.hour < 16 else '夕方' if t.hour < 19 else '夜'
-    return f'【YouTube】{t.month}月{t.day}日、{part}の分（{t.hour}時台）のショート'
+    return f'【YouTube】{post.MARK}{t.month}月{t.day}日、{part}の分（{t.hour}時台）のショート'
 
 
 def tell(plan, book, vids, now):
@@ -137,13 +146,16 @@ def tell(plan, book, vids, now):
 
 
 def run():
-    plan = sorted(json.loads((ROOT / 'youtube_plan.json').read_text(encoding='utf-8')), key=when)
+    plan = sorted(other('youtube') if CHANNEL else json.loads((ROOT / 'youtube_plan.json').read_text(encoding='utf-8')), key=when)
+    if not plan:
+        note('nothing is planned yet')
+        return
     now = dt.datetime.now(JST)
     book = branch()
     try:
         ch = channel()
     except Refused:
-        post.notify('【YouTube】YouTubeとの接続が切れました。もう一度つなぐ必要があります。')
+        post.notify(f'【YouTube】{post.MARK}YouTubeとの接続が切れました。もう一度つなぐ必要があります。')
         raise
     vids = videos(ch, book['ids'])
     found = adopt(plan, book['ids'], vids)

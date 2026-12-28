@@ -13,6 +13,8 @@ ROOT = pathlib.Path(__file__).resolve().parent
 JST, RAW = post.JST, post.RAW
 QUEUE = 10  # Buffer's free plan
 LIVE = 1  # places kept free for the films that are made on their own day ("live")
+CHANNEL = post.CHANNEL
+TOLD = f"told{'-' + CHANNEL if CHANNEL else ''}.json"
 LEAD = dt.timedelta(minutes=5)  # an item closer than this is too late to schedule
 
 
@@ -40,15 +42,38 @@ def note(text, kind='notice'):
     print(f'::{kind}::' + str(text).replace('%', '%25').replace('\r', ' ').replace('\n', ' '), flush=True)
 
 
+def other(kind):
+    """The plan of the comedy accounts for TikTok or YouTube, made from the one plan they share."""
+    config, out = post.load('config.json'), []
+    if not config['start_date'] or not config[kind]:
+        return []
+    for i in post.load('plan.json'):
+        day = dt.date.fromisoformat(config['start_date']) + dt.timedelta(days=i['day'] - 1)
+        out.append({'at': f"{day} {i['time']}", 'file': i['files'][0], 'caption': i[kind], 'title': i['title']})
+    return out
+
+
+def pick(found, name):
+    """The right one of several TikTok accounts. A film must never go to the wrong one."""
+    same = [f for f in found if f[1]['name'].lstrip('@').lower() == name.lstrip('@').lower()]
+    if len(same) == 1:
+        return same[0]
+    if not CHANNEL and len(found) == 1:
+        return found[0]
+    raise RuntimeError(f"the TikTok account {name} is not in Buffer, only {[f[1]['name'] for f in found]}")
+
+
 def channel():
-    seen = []
+    seen, found = [], []
     for o in gql('{ account { organizations { id } } }')['account']['organizations']:
         for c in gql('query($i: ChannelsInput!) { channels(input: $i) { id name service type isDisconnected isLocked isQueuePaused } }',
                      i={'organizationId': o['id']})['channels']:
             seen.append(c['service'])
             if c['service'] == 'tiktok':
-                return o['id'], c
-    raise RuntimeError(f'no TikTok channel in Buffer, only {seen}')
+                found.append((o['id'], c))
+    if not found:
+        raise RuntimeError(f'no TikTok channel in Buffer, only {seen}')
+    return pick(found, post.load('config.json')['tiktok'] if CHANNEL else 'machi_iku')
 
 
 def posts(org, ch):
@@ -120,13 +145,18 @@ def when(item):
 
 def branch(data=None):
     """Read (or write) the list of times already told by mail."""
-    url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/told.json"
+    url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/{TOLD}"
     head = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
-    with urllib.request.urlopen(urllib.request.Request(url + '?ref=tiktok-state', headers=head), timeout=30) as r:
-        old = json.load(r)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url + '?ref=tiktok-state', headers=head), timeout=30) as r:
+            old = json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code != 404 or not CHANNEL:
+            raise
+        old = {'content': base64.b64encode(b'[]').decode()}  # the first time
     if data is None:
         return json.loads(base64.b64decode(old['content']))
-    body = {'message': 'told by mail', 'branch': 'tiktok-state', 'sha': old['sha'],
+    body = {'message': 'told by mail', 'branch': 'tiktok-state', **({'sha': old['sha']} if 'sha' in old else {}),
             'content': base64.b64encode(json.dumps(data, indent=1).encode()).decode()}
     urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), head, method='PUT'), timeout=30).close()
 
@@ -134,7 +164,7 @@ def branch(data=None):
 def label(item):
     t = when(item)
     part = '朝' if t.hour < 12 else '昼' if t.hour < 16 else '夕方' if t.hour < 19 else '夜'
-    return f'【TikTok】{t.month}月{t.day}日、{part}の分（{t.hour}時台）のリール'
+    return f'【TikTok】{post.MARK}{t.month}月{t.day}日、{part}の分（{t.hour}時台）のリール'
 
 
 def tell(plan, known, now):
@@ -160,7 +190,10 @@ def tell(plan, known, now):
 
 
 def run():
-    plan = json.loads((ROOT / 'tiktok_plan.json').read_text(encoding='utf-8'))
+    plan = other('tiktok') if CHANNEL else json.loads((ROOT / 'tiktok_plan.json').read_text(encoding='utf-8'))
+    if not plan:
+        note('nothing is planned yet')
+        return
     now = dt.datetime.now(JST)
     org, ch = channel()
     known = posts(org, ch)
@@ -168,7 +201,7 @@ def run():
         raise RuntimeError('Buffer returned no posts; stopping, so that nothing is scheduled twice')
     tell(plan, known, now)
     if ch['isDisconnected'] or ch['isLocked'] or ch['isQueuePaused']:
-        post.notify('【TikTok】BufferとTikTokの接続が切れているか、止まっています。Bufferの画面を見てください。')
+        post.notify(f'【TikTok】{post.MARK}BufferとTikTokの接続が切れているか、止まっています。Bufferの画面を見てください。')
         raise RuntimeError('the channel cannot post')
     for i in plan:  # "swap": words that only the new version's caption has
         p = known.get(i['at'])
@@ -181,7 +214,7 @@ def run():
     for i in sorted(plan, key=when):
         if free <= 0 or failed >= 2:
             break
-        if free <= LIVE and not i.get('live'):
+        if free <= LIVE and not i.get('live') and not CHANNEL:
             continue
         if when(i) > now + LEAD and i['at'] not in known:
             try:

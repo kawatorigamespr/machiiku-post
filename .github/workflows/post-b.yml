@@ -1,0 +1,33 @@
+name: post-b
+on:
+  schedule:  # UTC. Runs start early and wait for 9, 13 and 17 o'clock JST
+    - cron: '12,27,42,57 0,3,4,5,7,8,9,23 * * *'
+  workflow_dispatch:
+  push:  # changing this file runs the posting program at once
+    paths: [b/run-now.txt]
+permissions:
+  contents: write
+  issues: write  # the notices by mail
+concurrency:
+  group: post-b
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          # the pictures and videos are served by URL, so they are not needed here
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            b
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -u post.py run
+        env:
+          CHANNEL: b
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

@@ -5,15 +5,20 @@ import urllib.error, urllib.parse, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent
 API = 'https://graph.facebook.com/v27.0/'
 RAW = 'https://raw.githubusercontent.com/kawatorigamespr/machiiku-post/main/'
-USER = 'machi_iku.game'
 JST = dt.timezone(dt.timedelta(hours=9))
 WINDOW = dt.timedelta(hours=3)  # skip anything later than this
 LOOKAHEAD = dt.timedelta(minutes=55)
 GAP = dt.timedelta(minutes=3)  # never publish faster than this
+CHANNEL = os.environ.get('CHANNEL', '')  # '' the game's accounts, 'b' the comedy accounts, whose files are in b/
+OWN = ('plan.json', 'state.json', 'config.json')
 
 
 def load(name):
-    return json.loads((ROOT / name).read_text(encoding='utf-8'))
+    return json.loads((ROOT / (CHANNEL if name in OWN else '') / name).read_text(encoding='utf-8'))
+
+
+USER = load('config.json')['user'] if CHANNEL else 'machi_iku.game'
+MARK = '【もしドパガキ】' if CHANNEL else ''
 
 
 def api(path, post=None):
@@ -76,10 +81,19 @@ def container(ig, item):
 
 def save(state, msg):
     """Record the state on GitHub. Raises if it cannot be recorded."""
-    (ROOT / 'state.json').write_text(json.dumps(state, indent=1), encoding='utf-8')
-    for c in (['add', 'state.json'], ['commit', '-m', msg],
-              ['pull', '--rebase'], ['push']):
+    p = ROOT / CHANNEL / 'state.json'
+    p.write_text(json.dumps(state, indent=1), encoding='utf-8')
+    for c in (['add', str(p)], ['commit', '-m', msg]):
         subprocess.run(['git', *c], cwd=ROOT, check=True)
+    for n in range(5):  # another program may push at the same moment
+        try:
+            for c in (['pull', '--rebase'], ['push']):
+                subprocess.run(['git', *c], cwd=ROOT, check=True)
+            return
+        except subprocess.CalledProcessError:
+            if n == 4:
+                raise
+            time.sleep(3 * (n + 1))
 
 
 def due(plan, state, start, now):
@@ -133,7 +147,7 @@ def label(item, start):
     hour = int(item['time'][:2])
     part = '朝' if hour < 12 else '昼' if hour < 16 else '夕方' if hour < 19 else '夜'
     kind = {'reel': 'リール', 'post': '投稿', 'story': 'ストーリー'}[item['type']]
-    return f'{day.month}月{day.day}日、{part}の分（{hour}時台）の{kind}'
+    return MARK + f'{day.month}月{day.day}日、{part}の分（{hour}時台）の{kind}'
 
 
 def pause_minutes(error):
