@@ -6,7 +6,8 @@
   "s": 0,
   "cheer": 0,
   "ride": 0,
-  "waiting": 0
+  "waiting": 0,
+  "stamina": 100
  },
  "oto": {
   "s": 4357863,
@@ -49,6 +50,7 @@
      "cheer": 0,
      "ride": 0,
      "waiting": 0,
+     "stamina": 100,
      "lon": 141.93659,
      "lat": 45.5226,
      "pref": "北海道",
