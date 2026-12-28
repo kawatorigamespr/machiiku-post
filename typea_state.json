@@ -1,0 +1,73 @@
+{
+ "version": 1,
+ "status": "running",
+ "start": "2026-12-29",
+ "ani": {
+  "s": 0,
+  "cheer": 0,
+  "ride": 0,
+  "waiting": 0
+ },
+ "oto": {
+  "s": 4357863,
+  "cheer": 0,
+  "ride": 0,
+  "waiting": 0
+ },
+ "days": [
+  {
+   "n": 1,
+   "date": "2026-12-29",
+   "question": {
+    "id": "bus",
+    "kind": "ride",
+    "bg": "snow",
+    "props": [
+     "bus"
+    ],
+    "head": "バスが来た！",
+    "tell": "南へ行くバスが、止まってくれた！",
+    "say": "バスに乗っても、いいのかな？",
+    "mood": "look",
+    "safe": "A",
+    "A": {
+     "label": "バスに乗る",
+     "end": "バスにゆられて、びゅーん！弟に、ぐっと近づいた！",
+     "prop": "bus",
+     "by": "bus"
+    },
+    "B": {
+     "label": "歩いて進む",
+     "end": "自分の足で、一歩ずつ！景色も楽しみながら進んだ！",
+     "prop": null,
+     "by": null
+    }
+   },
+   "now": {
+    "ani": {
+     "s": 0,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 141.93659,
+     "lat": 45.5226,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2891804,
+    "route_m": 4357863
+   },
+   "film_status": "made"
+  }
+ ]
+}
