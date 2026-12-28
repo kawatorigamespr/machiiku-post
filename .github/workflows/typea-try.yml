@@ -1,0 +1,19 @@
+name: typea-try
+on:
+  push:  # changing this file makes a film for a test; nothing is posted
+    paths: [typea-try.txt]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            typea
+      - run: pip install --quiet pillow numpy imageio-ffmpeg
+      - run: python3 -u typea_try.py
