@@ -1,0 +1,18 @@
+name: typea-check
+on:
+  push:  # changing this file reads the numbers once; nothing is posted
+    paths: [typea-check.txt]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+      - run: python3 -u typea_check.py
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
