@@ -109,12 +109,14 @@ def caption(day, state):
 
 {story}
 
-{rest}❤️ いいね1つで、兄ちゃんが10m
-🔁 再投稿1つで、弟が10m進みます
+{rest}❤️ いいね1つで、兄ちゃんが10m進みます
+🔁 再投稿1つで、兄ちゃんにごはん1杯（スタミナ＋{C.MEAL}%）
+🐾 移動した日は、おなかがすいてスタミナ−{C.TIRE}%
 🚌 船・電車・車での移動は、応援の10mとは別に数えます
 
 📍兄ちゃん：{a['ani']['pref']}{a['ani']['town']}
-📍弟：{a['oto']['pref']}{a['oto']['town']}
+📍弟：{a['oto']['pref']}{a['oto']['town']}（ずっと待っています）
+🍚 兄ちゃんのスタミナ：{a['ani']['stamina']}%
 2匹をつなぐ道は、あと{a['route_m'] / 1000:,.1f}km
 
 日本地図の街づくりゲームを開発中のアカウントがお届けする、毎日16:00の連続アニメです。
@@ -272,7 +274,7 @@ def run(folder='/tmp'):
     start_others(today)
     m = day['move']
     post.notify(f"【兄弟犬の旅】{new['n']}日目の動画ができました（16:00に投稿）。\n\n前日の数：いいね{last['likes']}件、再投稿{last['reposts']}件、投票 A {last['votes']['A']}票・B {last['votes']['B']}票\n"
-                f"兄ちゃん：応援で{m['ani_cheer']}m、乗り物で{m['ani_ride'] / 1000:.1f}km\n弟：応援で{m['oto_cheer']}m\n残り：{day['after']['route_m'] / 1000:,.1f}km"
+                f"兄ちゃん：応援で{m['ani_cheer']}m、乗り物で{m['ani_ride'] / 1000:.1f}km\nスタミナ：{m['stamina'][0]}% → {m['stamina'][2]}%（ごはん{m['meals']}杯）\n残り：{day['after']['route_m'] / 1000:,.1f}km"
                 + ('\n\n※15:00から大きくおくれて数えたため、しめきり後のいいねが入っているかもしれません。' if last['count_status'] == 'late' else ''))
 
 

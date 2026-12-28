@@ -1,13 +1,15 @@
 """The brothers' journey: distances, places, votes and events. No network and no clock here, so everything can be tested.
 
 One line runs from Cape Soya (0 m) to the southern end of Hateruma. Its length on land is the length of real
-walking routes. A like moves the elder brother 10 m along it, a repost moves the younger one 10 m the other way.
+walking routes. A like moves the elder brother 10 m along it. The younger one waits at the southern end and never
+moves. On a day on which the elder one moved he gets hungry; a repost is a meal and gives him stamina again.
 Rides (train, bus, ship) are booked apart from these cheers. Metres are integers.
 """
 import bisect, hashlib, json, math, pathlib, random, re, unicodedata
 
 HERE = pathlib.Path(__file__).resolve().parent / 'typea'
-STEP = 10  # metres for one like or one repost
+STEP = 10  # metres for one like
+FULL, TIRE, MEAL, HUNGRY = 100, 20, 20, 20  # stamina in percent: most, lost on a day with a move, one repost, low
 MEET = 50  # metres; closer than this the two can see and reach each other
 NEAR_STATION = 3000
 
@@ -54,10 +56,7 @@ def metres_between(a, b):
 
 def new_state(route, start):
     dog = lambda s: {'s': s, 'cheer': 0, 'ride': 0, 'waiting': 0}
-    return {'version': 1, 'status': 'running', 'start': start, 'ani': dog(0), 'oto': dog(route.length), 'days': []}
-
-
-WAY = {'ani': 1, 'oto': -1}
+    return {'version': 1, 'status': 'running', 'start': start, 'ani': {**dog(0), 'stamina': FULL}, 'oto': dog(route.length), 'days': []}
 
 
 def walk(route, dog, way, metres):
@@ -107,21 +106,6 @@ def ride(route, dog, limit):
     return n, name
 
 
-def lift(route, dog, limit):
-    """The younger one is taken to the next station or harbour, never past his brother."""
-    x = route.section(dog['s'], -1)
-    if not x or x['kind'] == 'ship':
-        return None
-    m = route.next_mark(dog['s'], -1, NEAR_STATION + 1)
-    if not m or m[0] < x['from']:
-        m = [x['from'], next(n for a, n in route.marks if a == x['from'])]
-    to, name = (limit, '兄ちゃんのいる場所') if m[0] <= limit else m
-    n = max(0, dog['s'] - to)
-    dog['s'] -= n
-    dog['ride'] += n
-    return n, name
-
-
 def together(route, state):
     """Judged by where they really are, not by the sum of the distances."""
     a, o = state['ani']['s'], state['oto']['s']
@@ -166,19 +150,13 @@ def settle(route, state, likes, reposts, votes):
     day = state['days'][-1]
     if day.get('move'):
         raise RuntimeError(f"day {day['n']} is already settled")
-    ani, oto = state['ani'], state['oto']
-    move = {'ani_cheer': likes * STEP, 'oto_cheer': reposts * STEP, 'ani_ride': 0, 'oto_ride': 0, 'by': None, 'to': None, 'oto_by': None, 'oto_to': None}
-    for name, dog in (('ani', ani), ('oto', oto)):
-        dog['cheer'] += move[name + '_cheer']
-        walk(route, dog, WAY[name], move[name + '_cheer'])
+    ani, oto = state['ani'], state['oto']  # the younger one never moves: he waits on his island
+    start = ani['s']
+    move = {'ani_cheer': likes * STEP, 'ani_ride': 0, 'by': None, 'to': None}
+    ani['cheer'] += move['ani_cheer']
+    walk(route, ani, 1, move['ani_cheer'])
     adopted = winner(votes, day['question']['safe'])
     choice = day['question'][adopted]
-    if not together(route, state):
-        got, by = sail(route, oto, -1), 'ship'
-        if not got and reposts and not any((d.get('move') or {}).get('oto_ride') for d in state['days'][-4:-1]):
-            got, by = lift(route, oto, ani['s']), 'truck'  # somebody kind, on a day with a repost
-        if got and got[0]:
-            move.update(oto_ride=got[0], oto_by=by, oto_to=got[1])
     if not together(route, state):
         got = None
         if (route.section(ani['s'], 1) or {}).get('kind') == 'ship':
@@ -194,6 +172,10 @@ def settle(route, state, likes, reposts, votes):
         ani['ride'] -= back
         move['ani_ride'] -= back
         ani['waiting'] += over - back
+    before = ani['stamina']
+    empty = max(0, before - TIRE) if ani['s'] > start else before
+    ani['stamina'] = min(FULL, empty + MEAL * reposts)
+    move.update(meals=reposts, stamina=[before, empty, ani['stamina']])
     day.update(move=move, adopted=adopted, percent=percent(votes), after=snapshot(route, state))
     if together(route, state):
         state['status'] = 'reunited'
@@ -214,10 +196,10 @@ def snapshot(route, state):
 def check(route, state):
     """The books must agree with where the dogs are. Raises if they do not."""
     a, o = state['ani'], state['oto']
-    if a['cheer'] - a['waiting'] + a['ride'] != a['s'] or o['cheer'] - o['waiting'] + o['ride'] != route.length - o['s']:
+    if a['cheer'] - a['waiting'] + a['ride'] != a['s'] or o['s'] != route.length or not 0 <= a['stamina'] <= FULL:
         raise RuntimeError('distances do not add up')
     done = [d for d in state['days'] if d.get('move')]
-    if sum(d['move']['ani_cheer'] for d in done) != a['cheer'] or sum(d['move']['oto_cheer'] for d in done) != o['cheer']:
+    if sum(d['move']['ani_cheer'] for d in done) != a['cheer']:
         raise RuntimeError('daily distances do not add up')
     if len({d['date'] for d in state['days']}) != len(state['days']):
         raise RuntimeError('a day is there twice')

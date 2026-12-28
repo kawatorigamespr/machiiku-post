@@ -3,7 +3,7 @@
 Each video tells how yesterday's situation ended (the answer chosen by the comments, helped by the cheers), then
 shows a new one and asks A or B. Nothing here is advice about real animals or real weather; it is a story.
 """
-from typea_core import dice
+from typea_core import HUNGRY, dice
 
 NORTH, TOHOKU = {'北海道'}, {'青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'}
 KANTO = {'茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県'}
@@ -68,7 +68,7 @@ ev('rocks', ALL, YEAR, 'volcano', ['rocks'], '岩の道だ！', '道に、大き
    'アスレチックみたいだなあ', 'よじのぼる', 'てっぺんから見たけしきは、最高だった！',
    '横の小道を行く', '横の小道で、お花畑を見つけた！', 'B', 'rocks', 'sun', 1.1, 'look')
 ev('onigiri', MAIN, YEAR, 'field', ['grandma', 'onigiri'], 'おなかがすいた……', 'ぐーっ。おなかが、大きな音をたてた！',
-   'いいにおいがするぞ？', 'おにぎりをもらう', 'おばあちゃんのおにぎりで、パワー満タン！',
+   'いいにおいがするぞ？', 'おにぎりをもらう', 'おばあちゃんのおにぎりは、あったかい味がした！',
    'お手伝いしてからもらう', '畑のお手伝いのあとのおにぎりは、世界一おいしい！', 'A', 'onigiri', 'onigiri', .6, 'happy')
 ev('tanuki', HONSHU | KYUSHU, YEAR, 'forest', ['tanuki'], 'タヌキがついてくる', 'うしろから、タヌキがついてくる！',
    'きみも、だれかに会いに行くの？', 'いっしょに歩く', 'タヌキと歌いながら、楽しく歩いた！',
@@ -166,10 +166,6 @@ GRADES = {  # result of an event: how it is called and what the narrator adds
     'detour': ('回り道で前進！', ['少し回り道をして、安全に進んだ！', '急がば回れ！安全な道を選んだ！']),
     'help': ('助けてもらった！', ['そこへ、心強い助っ人が来てくれた！', '一人じゃない。助けてくれる人がいた！']),
 }
-LITTLE = {  # the younger one goes on by himself
-    'truck': '親切な人が、車に乗せてくれたよ！兄ちゃん、いま行くね！',
-    'ship': '船に乗れたよ！兄ちゃんに、ぐっと近づいた！',
-}
 HELPERS = ['grandma', 'farmer', 'kid', 'fisher', 'ranger']
 
 HOOKS = {
@@ -182,19 +178,19 @@ ANI_END = {
 }
 OTO_END = {
     'far': ['兄ちゃん、早く会いたいよ……', '兄ちゃん、いま、どこにいるの……？', '兄ちゃん、ぼく、待ってるからね……', '夜になると、さみしいんだ……'],
-    'mid': ['兄ちゃん、だんだん近くなってる！', 'ぼくも、がんばって歩くよ！', '兄ちゃんに会ったら、いっぱい話すんだ！'],
+    'mid': ['兄ちゃん、だんだん近くなってる！', 'ぼく、ここで、ずっと待ってるよ！', '兄ちゃんに会ったら、いっぱい話すんだ！'],
     'near': ['兄ちゃん、もうすぐだね！', 'ドキドキして、ねむれないよ！'],
 }
-CALL = ['いいねで、兄ちゃんが十メートル！再投稿で、弟が十メートル進むよ！',
+CALL = ['いいねで、兄ちゃんが十メートル！再投稿で、ごはんをあげてね！',
         'きみのいいねと再投稿が、二匹をつなぐ！',
         '弟に、会わせてあげよう！']
 ASK = '次は、どうする？コメントで、AかBを教えてね！'
 INTRO = ['日本のいちばん北と、いちばん南。', '遠くはなれた、兄弟の犬がいました。', 'これは、みんなの応援で、二匹を会わせる物語。',
          'ぼくは兄ちゃん！北海道の宗谷岬から、弟に会いに行くんだ！', '兄ちゃん……ぼく、日本のいちばん南の島で、待ってるよ……',
-         'いいね一つで、兄ちゃんが十メートル進む！', '再投稿一つで、弟が十メートル進む！', '毎日、午後三時までの数で、二匹が歩くよ！',
+         'いいね一つで、兄ちゃんが十メートル進む！', '再投稿一つで、ごはんが一杯！スタミナ回復！', 'でも、歩くと、おなかがすくんだよなあ……',
          'コメントで、旅の進み方も決められる！']
-REUNION = ['あれは……まさか……！', '兄ちゃん……？兄ちゃんだ！', '弟ー！', '兄ちゃーん！', 'やっと、やっと会えたね！', '遠かったな。よく、がんばったな。',
-           'みんなが、ここまで連れてきてくれたんだ！', 'みんな、ありがとう！', '日本のはしから、はしまで。二匹の旅は、これで、おしまい。',
+REUNION = ['あれは……まさか……！', '兄ちゃん……？兄ちゃんだ！', '弟ー！', '兄ちゃーん！', 'やっと、やっと会えたね！', 'ずっと、待っててくれたんだな。ありがとう。',
+           'みんなが、ここまで連れてきてくれたんだ！', 'みんな、ありがとう！', '日本のはしから、はしまで。兄ちゃんの旅は、これで、おしまい。',
            '応援してくれた、すべての人へ。ほんとうに、ありがとうございました！']
 
 
@@ -204,10 +200,11 @@ def likes_line(n):
     return f'いいね{n}件！{n * 10}メートル進んだぞ！' if n <= 120 else 'いいねが、こんなにたくさん！ぐんぐん進んだぞ！'
 
 
-def reposts_line(n):
+def reposts_line(n, stamina=100):
+    """The elder brother about his meals. stamina: before the meals."""
     if n == 0:
-        return '再投稿は、まだゼロ……。だれか、おねがい……'
-    return f'再投稿{n}件！{n * 10}メートル、歩けたよ！' if n <= 60 else '再投稿が、こんなにたくさん！いっぱい歩けたよ！'
+        return 'おなかがすいて、ふらふらだ……。だれか、ごはんを……' if stamina <= HUNGRY else 'ごはんは、まだゼロ……。でも、まだ歩けるぞ！'
+    return f'再投稿{n}件！ごはんがとどいた！もぐもぐ、おいしい！' if n <= 60 else '再投稿が、こんなにたくさん！おなかいっぱいだ！'
 
 
 def place_line(place):
@@ -291,7 +288,7 @@ def grade(state, question, adopted):
 
 def spoken(route):
     """Every line that can be spoken: (who, feeling, text). The recordings are made from this list."""
-    out = [('nar', '', t) for t in INTRO[:3] + INTRO[5:]] + [('ani', 'happy', INTRO[3]), ('oto', 'sad', INTRO[4])]
+    out = [('nar', '', t) for t in INTRO[:3] + INTRO[5:7] + INTRO[8:]] + [('ani', 'tired', INTRO[7]), ('ani', 'happy', INTRO[3]), ('oto', 'sad', INTRO[4])]
     for q in [*E.values(), *RIDES.values(), SHIP]:
         out += [('nar', '', q['tell']), ('ani', q['mood'], q['say'])]
         out += [('nar', '', q[k]['end']) for k in 'AB'] + [('nar', '', f"{k}、{q[k]['label']}！") for k in 'AB']
@@ -299,11 +296,9 @@ def spoken(route):
     out += [('ani', 'happy', t) for v in ANI_END.values() for t in v]
     out += [('oto', 'sad' if k == 'far' else 'happy', t) for k, v in OTO_END.items() for t in v]
     out += [('ani', 'happy' if n else 'sad', likes_line(n)) for n in range(122)]
-    out += [('oto', 'happy' if n else 'sad', reposts_line(n)) for n in range(62)]
-    out += [('oto', 'happy', t) for t in LITTLE.values()]
+    out += [('ani', 'happy', reposts_line(n)) for n in range(62)] + [('ani', 'tired', reposts_line(0, 0))]
     towns = list(dict.fromkeys(place_line({'pref': p, 'town': t}) for _, p, t in route.places))
-    south = [place_line({'pref': p, 'town': t}) for _, p, t in route.places if p in ('沖縄県', '鹿児島県') or not p]
-    out += [('ani', 'happy', t) for t in towns] + [('oto', 'happy', t) for t in dict.fromkeys(south)]
+    out += [('ani', 'happy', t) for t in towns]
     who = ['ani', 'oto', 'ani', 'oto', 'oto', 'ani', 'ani', 'oto', 'nar', 'nar']
     out += [(w, 'happy' if w != 'nar' else '', t) for w, t in zip(who, REUNION)]
     return list(dict.fromkeys(out))
