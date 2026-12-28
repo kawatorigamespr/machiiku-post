@@ -52,7 +52,7 @@ def channel():
 
 def posts(org, ch):
     """The latest posts Buffer knows, by the minute they are due. (Its startDate filter returns nothing.)"""
-    q = gql('query($i: PostsInput!) { posts(first: 50, input: $i) { edges { node { id status dueAt sentAt externalLink error { message rawError } } } } }',
+    q = gql('query($i: PostsInput!) { posts(first: 50, input: $i) { edges { node { id status text dueAt sentAt externalLink error { message rawError } } } } }',
             i={'organizationId': org, 'filter': {'channelIds': [ch['id']]},
                'sort': [{'field': 'dueAt', 'direction': 'desc'}]})
     return {minute(e['node']['dueAt']): e['node'] for e in q['posts']['edges'] or [] if e['node']['dueAt']}
@@ -102,6 +102,14 @@ def schedule(org, ch, item):
     if 'post' not in r:
         raise RuntimeError(f"{r['__typename']}: {r.get('message')}")
     return r['post']
+
+
+def drop(p):
+    """Take one post out of Buffer, so that its new version can be scheduled at the same time."""
+    r = gql('mutation($i: DeletePostInput!) { deletePost(input: $i) { __typename ... on DeletePostSuccess { id } ... on MutationError { message } } }',
+            i={'id': p['id']})['deletePost']
+    if r.get('id') != p['id']:
+        raise RuntimeError(f"{r['__typename']}: {r.get('message')}")
 
 
 def when(item):
@@ -160,6 +168,12 @@ def run():
     if ch['isDisconnected'] or ch['isLocked'] or ch['isQueuePaused']:
         post.notify('【TikTok】BufferとTikTokの接続が切れているか、止まっています。Bufferの画面を見てください。')
         raise RuntimeError('the channel cannot post')
+    for i in plan:  # "swap": words that only the new version's caption has
+        p = known.get(i['at'])
+        if i.get('swap') and p and p['status'] == 'scheduled' and i['swap'] not in (p['text'] or '') and when(i) > now + 12 * LEAD:
+            drop(p)
+            del known[i['at']]
+            note(f"took out the old {i['at']} {i['file']}")
     free = QUEUE - sum(p['status'] in ('scheduled', 'sending') for p in known.values())
     failed = 0
     for i in sorted(plan, key=when):
