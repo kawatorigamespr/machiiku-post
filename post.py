@@ -18,7 +18,7 @@ def load(name):
 
 
 USER = load('config.json')['user'] if CHANNEL else 'machi_iku.game'
-MARK = '【もしドパガキ】' if CHANNEL else ''
+MARK = '【もしドパガキだったらチャンネル】' if CHANNEL else ''
 
 
 def api(path, post=None):
