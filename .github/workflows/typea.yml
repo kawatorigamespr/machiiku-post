@@ -1,0 +1,36 @@
+name: typea
+on:
+  schedule:  # UTC. A run starts early and waits for 15:00 JST; the later ones only work if the day is not done yet
+    - cron: '41,56 4 * * *'
+    - cron: '11,26,41,54 5 * * *'
+    - cron: '9,23,39,53 6 * * *'
+    - cron: '11,26,46 7 * * *'
+  workflow_dispatch:
+  push:  # changing this file starts the program at once
+    paths: [typea-now.txt]
+permissions:
+  contents: write  # the state, the schedules and the typea-media branch
+  issues: write  # the notices by mail
+  actions: write  # starts the posting programs
+concurrency:
+  group: typea
+jobs:
+  typea:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            typea
+      - run: pip install --quiet pillow numpy imageio-ffmpeg
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -u typea.py run
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

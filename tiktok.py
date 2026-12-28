@@ -12,6 +12,7 @@ import post
 ROOT = pathlib.Path(__file__).resolve().parent
 JST, RAW = post.JST, post.RAW
 QUEUE = 10  # Buffer's free plan
+LIVE = 1  # places kept free for the films that are made on their own day ("live")
 LEAD = dt.timedelta(minutes=5)  # an item closer than this is too late to schedule
 
 
@@ -70,7 +71,8 @@ def download(file):
     """The video from GitHub: its public address first, its API when that is busy."""
     api = urllib.request.Request(f"https://api.github.com/repos/{os.environ.get('GITHUB_REPOSITORY')}/contents/{file}",
                                  headers={'Authorization': f"Bearer {os.environ.get('GH_TOKEN')}", 'Accept': 'application/vnd.github.raw+json'})
-    for n, source in enumerate((RAW + file, api, RAW + file, api)):
+    own = post.address(file)
+    for n, source in enumerate((own,) * 4 if own == file else (own, api, own, api)):
         try:
             with urllib.request.urlopen(source, timeout=120) as r:
                 data = r.read()
@@ -179,6 +181,8 @@ def run():
     for i in sorted(plan, key=when):
         if free <= 0 or failed >= 2:
             break
+        if free <= LIVE and not i.get('live'):
+            continue
         if when(i) > now + LEAD and i['at'] not in known:
             try:
                 p = schedule(org, ch, i)

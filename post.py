@@ -34,6 +34,11 @@ def account():
     raise RuntimeError('account not found')
 
 
+def address(f):
+    """Files are named by their path in this repository or by a whole address."""
+    return f if '://' in f else RAW + f
+
+
 def wait(cid):
     for _ in range(30):
         s = api(cid + '?fields=status_code,status')
@@ -46,7 +51,7 @@ def wait(cid):
 
 
 def container(ig, item):
-    urls = [RAW + f for f in item['files']]
+    urls = [address(f) for f in item['files']]
 
     def make(**p):
         place = item.get('location')
