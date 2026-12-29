@@ -49,7 +49,7 @@ def other(kind):
         return []
     for i in post.load('plan.json'):
         day = dt.date.fromisoformat(config['start_date']) + dt.timedelta(days=i['day'] - 1)
-        out.append({'at': f"{day} {i['time']}", 'file': i['files'][0], 'caption': i[kind], 'title': i['title']})
+        out.append({'at': i.get(kind + '_at') or f"{day} {i['time']}", 'file': i['files'][0], 'caption': i[kind], 'title': i['title']})
     return out
 
 
