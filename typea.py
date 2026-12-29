@@ -6,6 +6,7 @@ Usage: typea.py run
 """
 import copy, datetime as dt, json, os, pathlib, subprocess, sys, time, traceback
 import post, typea_core as C, typea_story as T
+import typea_vote
 
 ROOT = pathlib.Path(__file__).resolve().parent
 JST = post.JST
@@ -67,7 +68,7 @@ def tries(f, until, pause=90, most=99):
             time.sleep(wait)
 
 
-def count(media, start, end):
+def count(media, start, end, key=''):
     """Likes and reposts now, votes by the time each comment was written. Names are used here only and never kept."""
     m = post.api(f'{media}?fields=like_count,reposts_count,comments_count,timestamp')
     now = dt.datetime.now(JST)
@@ -86,7 +87,8 @@ def count(media, start, end):
         path = f'{media}/comments?fields=text,timestamp,username,from&limit=50&after={after}'
         time.sleep(.5)
     v = C.tally(out, start, end)
-    return {'likes': likes, 'reposts': reposts, 'votes': {'A': v['A'], 'B': v['B']}, 'ignored_comments': v['ignored'],
+    h = typea_vote.hearts(key)
+    return {'likes': likes, 'reposts': reposts, 'votes': {c: v[c] + h[c] for c in 'AB'}, 'hearts': h, 'ignored_comments': v['ignored'],
             'comments': int(m.get('comments_count', 0)), 'read_at': now.isoformat(timespec='seconds')}
 
 
@@ -94,7 +96,8 @@ def caption(day, state):
     q, a = day['question'], day['now']
     rest = '' if state['status'] != 'running' else f"""🅰️ {q['A']['label']}
 🅱️ {q['B']['label']}
-コメントに「A」か「B」で、次の行動を決めてください！（しめきりは、あしたの15:00）
+コメント欄の🅰️か🅱️の♡を押して、次の行動を決めてください！（どちらか片方・しめきりは、あしたの15:00）
+「A」「B」と書いてもOKです
 
 """
     head = '【再会】ついに、兄弟が会えました！' if state['status'] != 'running' else q['head']
@@ -181,7 +184,7 @@ def enter(day, url, cap, date):
         plan.append({'id': item_id(day), 'day': n, 'time': '16:00', 'type': 'reel', 'files': [url], 'caption': cap})
         write('plan.json', plan)
     if date >= STATS_FROM:
-        other = cap.replace('コメントに「A」か「B」で', '投票は、Instagram（@machi_iku.game）のコメントで') \
+        other = cap.replace('コメント欄の🅰️か🅱️の♡を押して、', '投票は、Instagram（@machi_iku.game）で！').replace('\n「A」「B」と書いてもOKです', '') \
             .replace('❤️ いいね1つで', '※応援と投票の数は、Instagramの分を数えます。\n❤️ いいね1つで')
         at = f'{date} 16:00'
         for name in ('tiktok_plan.json', 'youtube_plan.json'):
@@ -247,7 +250,7 @@ def run(folder='/tmp'):
         return
     if 'likes' not in last:
         opened, end = moment(last['date'], OPEN), moment(last['date'], CLOSE) + dt.timedelta(days=1)
-        r = tries(lambda: count(media, opened, end), until)
+        r = tries(lambda: count(media, opened, end, item_id(last)), until)
         late = dt.datetime.fromisoformat(r['read_at']) > end + dt.timedelta(minutes=75)
         last.update(r, media_id=media, posted_at=opened.isoformat(), cutoff=end.isoformat(), count_status='late' if late else 'done')
         write('typea_state.json', state)

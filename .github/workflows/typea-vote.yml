@@ -1,0 +1,29 @@
+name: typea-vote
+on:
+  schedule:  # UTC. In case the two comments could not be written right after the film was posted at 16:00 JST
+    - cron: '14,29,51 7 * * *'
+    - cron: '21 8,10 * * *'
+  push:  # changing this file starts the program at once
+    paths: [typea-vote.txt]
+permissions:
+  contents: write
+  issues: write  # the notices by mail
+concurrency:
+  group: typea-vote
+jobs:
+  vote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          filter: blob:none
+          sparse-checkout: .github
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -u typea_vote.py
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

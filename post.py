@@ -79,11 +79,8 @@ def container(ig, item):
     return make(media_type='CAROUSEL', children=','.join(kids), caption=item['caption'])
 
 
-def save(state, msg):
-    """Record the state on GitHub. Raises if it cannot be recorded."""
-    p = ROOT / CHANNEL / 'state.json'
-    p.write_text(json.dumps(state, indent=1), encoding='utf-8')
-    for c in (['add', str(p)], ['commit', '-m', msg]):
+def push(files, msg):
+    for c in (['add', *files], ['commit', '-m', msg]):
         subprocess.run(['git', *c], cwd=ROOT, check=True)
     for n in range(5):  # another program may push at the same moment
         try:
@@ -91,9 +88,17 @@ def save(state, msg):
                 subprocess.run(['git', *c], cwd=ROOT, check=True)
             return
         except subprocess.CalledProcessError:
+            subprocess.run(['git', 'rebase', '--abort'], cwd=ROOT, stderr=subprocess.DEVNULL)
             if n == 4:
                 raise
             time.sleep(3 * (n + 1))
+
+
+def save(state, msg):
+    """Record the state on GitHub. Raises if it cannot be recorded."""
+    p = ROOT / CHANNEL / 'state.json'
+    p.write_text(json.dumps(state, indent=1), encoding='utf-8')
+    push([str(p)], msg)
 
 
 def due(plan, state, start, now):
@@ -180,6 +185,17 @@ def published(ig, item, since):
     return None
 
 
+def votes(i):
+    """The two comments to vote with, under the brothers' film only. A failure here must not touch the posting."""
+    if CHANNEL or not i['id'].startswith('typea-'):
+        return
+    try:
+        import typea_vote
+        print('votes:', typea_vote.run(), flush=True)
+    except Exception as e:
+        print('votes failed:', e, flush=True)  # typea-vote.yml tries again
+
+
 def run():
     end = dt.datetime.now(JST) + LOOKAHEAD  # items up to here are waited for
     ig, last, failed = None, None, False
@@ -222,6 +238,7 @@ def run():
             save(state, f"posted {i['id']}")
             print('posted', i['id'], flush=True)
             notify(done)
+            votes(i)
         except (RuntimeError, OSError) as e:
             print(i['id'], 'failed:', e, flush=True)
             live = published(ig, i, since) if started and pause_minutes(e) == 60 else None
@@ -231,6 +248,7 @@ def run():
                 save(state, f"posted {i['id']}")
                 last = dt.datetime.now(JST)
                 notify(done)
+                votes(i)
                 continue
             failed = True
             later = dt.datetime.now(JST) + dt.timedelta(minutes=pause_minutes(e) or 60)
