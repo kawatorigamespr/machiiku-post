@@ -139,6 +139,12 @@ def drop(p):
         raise RuntimeError(f"{r['__typename']}: {r.get('message')}")
 
 
+def changed(p, item):
+    """Buffer holds another film for this time: the first line, the film's title, is different."""
+    first = lambda s: ''.join((s or '').strip().split('\n')[0].split())
+    return bool(first(p['text'])) and first(p['text']) != first(item['caption'])
+
+
 def when(item):
     return dt.datetime.strptime(item['at'], '%Y-%m-%d %H:%M').replace(tzinfo=JST)
 
@@ -216,6 +222,12 @@ def run():
                 drop(p)
                 del known[at]
                 note(f'took out {at}, it left the plan')
+        for i in plan:  # another film took this time
+            p = known.get(i['at'])
+            if p and p['status'] == 'scheduled' and changed(p, i) and when(i) > now + 2 * LEAD:
+                drop(p)
+                del known[i['at']]
+                note(f"took out {i['at']}, another film has its time")
     free = QUEUE - sum(p['status'] in ('scheduled', 'sending') for p in known.values())
     failed = 0
     for i in sorted(plan, key=when):
