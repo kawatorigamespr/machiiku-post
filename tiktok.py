@@ -209,6 +209,13 @@ def run():
             drop(p)
             del known[i['at']]
             note(f"took out the old {i['at']} {i['file']}")
+    if CHANNEL:  # a film that left the plan leaves Buffer too
+        times = {i['at'] for i in plan}
+        for at, p in list(known.items()):
+            if p['status'] == 'scheduled' and at not in times and when({'at': at}) > now + 12 * LEAD:
+                drop(p)
+                del known[at]
+                note(f'took out {at}, it left the plan')
     free = QUEUE - sum(p['status'] in ('scheduled', 'sending') for p in known.values())
     failed = 0
     for i in sorted(plan, key=when):
