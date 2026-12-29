@@ -1,7 +1,7 @@
 name: post-b
 on:
   schedule:  # UTC. Runs start early and wait for 9, 13 and 17 o'clock JST
-    - cron: '12,27,42,57 0,3,4,5,7,8,9,23 * * *'
+    - cron: '12,27,42,57 0,2-9,22,23 * * *'
   workflow_dispatch:
   push:  # changing this file runs the posting program at once
     paths: [b/run-now.txt]
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
         with:

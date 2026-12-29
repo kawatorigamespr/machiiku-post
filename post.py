@@ -7,7 +7,8 @@ API = 'https://graph.facebook.com/v27.0/'
 RAW = 'https://raw.githubusercontent.com/kawatorigamespr/machiiku-post/main/'
 JST = dt.timezone(dt.timedelta(hours=9))
 WINDOW = dt.timedelta(hours=3)  # skip anything later than this
-LOOKAHEAD = dt.timedelta(minutes=55)
+LOOKAHEAD = dt.timedelta(minutes=170)  # long, since GitHub may start only one run in two and a half hours
+NAP = 300  # while waiting, read the schedule again this often (seconds)
 GAP = dt.timedelta(minutes=3)  # never publish faster than this
 CHANNEL = os.environ.get('CHANNEL', '')  # '' the game's accounts, 'b' the comedy accounts, whose files are in b/
 OWN = ('plan.json', 'state.json', 'config.json')
@@ -113,7 +114,12 @@ def due(plan, state, start, now):
 
 
 def refresh():
-    subprocess.run(['git', 'pull', '--rebase'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    for n in range(4):  # a short trouble of the network must not end a run that is waiting
+        r = subprocess.run(['git', 'pull', '--rebase'], cwd=ROOT, stdout=subprocess.DEVNULL)
+        if r.returncode == 0:
+            return
+        time.sleep(20 * (n + 1))
+    r.check_returncode()
 
 
 def github(path, post=None):
@@ -218,7 +224,7 @@ def run():
                 break
             t = t.replace(second=0, microsecond=0)
             print('waiting for', [x['id'] for x in coming], t, flush=True)
-            time.sleep(max(1, (t - now).total_seconds() + 1))
+            time.sleep(max(1, min(NAP, (t - now).total_seconds() + 1)))
             continue
         if last and now - last < GAP:
             time.sleep((GAP - (now - last)).total_seconds())
