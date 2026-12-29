@@ -229,6 +229,16 @@ def run():
                 del known[i['at']]
                 note(f"took out {i['at']}, another film has its time")
     free = QUEUE - sum(p['status'] in ('scheduled', 'sending') for p in known.values())
+    if CHANNEL:  # nearest films first: the furthest ones give up their places and come back later
+        ahead = sorted((i for i in plan if when(i) > now + LEAD), key=when)[:QUEUE]
+        absent = [i for i in ahead if i['at'] not in known]
+        last = max(map(when, absent), default=now)
+        for at in sorted((at for at, p in known.items() if p['status'] == 'scheduled'), reverse=True):
+            if free >= len(absent) or when({'at': at}) <= last:
+                break
+            drop(known.pop(at))
+            free += 1
+            note(f'took out {at} for a while, nearer films need its place')
     failed = 0
     for i in sorted(plan, key=when):
         if free <= 0 or failed >= 2:
