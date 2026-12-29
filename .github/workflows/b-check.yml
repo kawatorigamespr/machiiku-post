@@ -18,6 +18,6 @@ jobs:
       - run: python3 -u b_check.py
         env:
           CHANNEL: b
-          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN_B }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY_B }}

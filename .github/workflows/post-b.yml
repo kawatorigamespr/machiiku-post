@@ -29,5 +29,5 @@ jobs:
           python3 -u post.py run
         env:
           CHANNEL: b
-          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN_B }}
           GH_TOKEN: ${{ github.token }}
