@@ -721,8 +721,8 @@ def choices(im, q, u, sub=True):
         s = q[c]['label']
         d.text((598, y), s, font=font(fit(s, 58, 700)), fill=(255, 255, 255), anchor='mm')
     if sub:
-        words(im, 'コメントに「A」か「B」と書いてね', W / 2, 815, 46, INK, PAPER, 0, 'b')
-        words(im, 'しめきり：あした 15:00', W / 2, 875, 42, RED, PAPER, 0, 'b')
+        words(im, 'コメント欄の A か B に、ハートを押してね', W / 2, 815, 44, INK, PAPER, 0, 'b')
+        words(im, 'どちらか片方・しめきり：あした 15:00', W / 2, 875, 42, RED, PAPER, 0, 'b')
 
 
 def help_card(im, u):
@@ -730,7 +730,7 @@ def help_card(im, u):
     if u < .22:
         return
     d = ImageDraw.Draw(im)
-    for i, (a, b, c) in enumerate((('いいね', '兄ちゃん ＋10m', BLUE), ('再投稿', f'スタミナ ＋{C.MEAL}%', ORANGE), ('コメント A / B', '次の行動を決める', GREEN))):
+    for i, (a, b, c) in enumerate((('いいね', '兄ちゃん ＋10m', BLUE), ('再投稿', f'スタミナ ＋{C.MEAL}%', ORANGE), ('コメントのハート', 'AかBを決める', GREEN))):
         y = 420 + i * 142
         d.rounded_rectangle((110, y - 50, 470, y + 50), 50, fill=c)
         d.text((290, y), a, font=font(fit(a, 52, 320)), fill=(255, 255, 255), anchor='mm')
