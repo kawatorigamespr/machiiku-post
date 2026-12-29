@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 API = 'https://www.googleapis.com/youtube/v3/'
 UPLOAD = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status'
 AHEAD = dt.timedelta(days=2)
-LEAD = dt.timedelta(minutes=15)  # an item closer than this is too late to upload
+LEAD = dt.timedelta(minutes=4 if CHANNEL else 15)  # an item closer than this is too late to upload
 MOST = 6  # uploads in one run
 NEAR = dt.timedelta(hours=1)
 TOKEN = []
