@@ -90,7 +90,7 @@ SIZE = dict(bear=720, fox=430, tanuki=400, rabbit=400, monkey=440, deer=620, cat
             tree_down=300, rocks=420, sakura=1000, momiji=960, sun=640, penguin=470, clock=760, cow=560, taiko=640, wakare=720)
 SIZE.update({k: 330 for k in 'stamp shell hokki towel milk stone spoon mochi star card ramen sled plane muffler ticket bell photo medal feather crabcharm glass woodbear '
              'butter ikameshi squid lamp apple suzu lantern charm woodhorse senbei biscuit origami bread book candy mikan letter ball bubbles carrot hat bento manju petal leaf'.split()})
-SIZE.update(yakei=250, iruka=300, yukiph=300, heartstone=260, karuishi=230, towel=230, stone=200, mochi=210, card=250, ramen=250, sled=190, plane=230, muffler=230, ticket=200, glass=190, butter=170, ikameshi=170, biscuit=200,
+SIZE.update(post=640, parcel=250, yakei=250, iruka=300, yukiph=300, heartstone=260, karuishi=230, towel=230, stone=200, mochi=210, card=250, ramen=250, sled=190, plane=230, muffler=230, ticket=200, glass=190, butter=170, ikameshi=170, biscuit=200,
             origami=240, candy=230, letter=230, bento=180, manju=180, hokki=240, shell=240, woodbear=300)
 
 
@@ -564,6 +564,13 @@ def situation(q, day, moving=False):
             put_prop(im, p, x, t, FOOT - (40 if p in big else 0), hop=26 if p in ('gull', 'duck', 'crab', 'monkey', 'crane', 'fox', 'tanuki') else 8)
         put_dog(im, clip, t, 300 if q['props'] else 470, 800)
         return weather(im, wx, t)
+
+    def little(t, d, zoom=1.):  # his call from the island
+        im = place('tropic', 'evening', 40 * ease(t / 1.2))
+        put_dog(im, 'oto_sad_f', t, W / 2, 960, flip=True)
+        return im
+    if q['kind'] == 'sos':
+        return little
     return f
 
 
@@ -714,13 +721,13 @@ def power(im, g, u):
         words(im, g['title'], W / 2, 562, fit(g['title'], 74, 880), BLUE, PAPER, 0)
 
 
-def present(im, bag, u):
+def present(im, bag, u, sent=0):
     """What he carries to his brother: today's present large, those before it in a row below."""
     b, n = bag[-1], len(bag)
     sheet(im, W / 2, 560, 960, 620, -1, True, pop=max(.05, back(min(1, u / .25))))
     if u < .22:
         return
-    words(im, f'弟へのおみやげ {n}こ目', W / 2, 318, 54, INK, PAPER, 0)
+    words(im, f'弟へのおみやげ {n + sent}こ目', W / 2, 318, 54, INK, PAPER, 0)
     k = back(min(1, max(.02, (u - .3) / .35)))
     a = thing(b['pic'], 270)
     a = a.resize((max(2, round(a.width * k)), max(2, round(a.height * k))), Image.BILINEAR)
@@ -742,12 +749,129 @@ def thing(name, size):
     return a.resize((max(1, round(a.width * k)), max(1, round(a.height * k))), Image.LANCZOS)
 
 
+def bag_page(im, bag, u, good=()):
+    """He looks into his bag; good: the presents that would help, shown large at the end."""
+    sheet(im, W / 2, 560, 960, 620, 1, True, pop=max(.05, back(min(1, u / .25))))
+    if u < .22:
+        return
+    words(im, '兄ちゃんのかばん', W / 2, 318, 54, INK, PAPER, 0)
+    if not good:
+        L = bag[-15:]
+        for i, b in enumerate(L):
+            a = thing(b['pic'], 120)
+            y = 10 * math.sin(u * 9 + i * 1.7)
+            paste(im, a, 190 + i % 5 * 175 - a.width / 2, 440 + i // 5 * 150 + y - a.height / 2)
+        x, y = 540 + 330 * math.sin(u * 3.1), 590 + 130 * math.sin(u * 4.7)  # a magnifying glass
+        d = ImageDraw.Draw(im)
+        d.line((x + 46, y + 46, x + 104, y + 104), fill=NAVY, width=24)
+        d.ellipse((x - 64, y - 64, x + 64, y + 64), outline=NAVY, width=14)
+        return
+    k = back(min(1, max(.02, (u - .2) / .35)))
+    for i, b in enumerate(good):
+        x = W / 2 + (i - (len(good) - 1) / 2) * 430
+        a = thing(b['pic'], 270)
+        a = a.resize((max(2, round(a.width * k)), max(2, round(a.height * k))), Image.BILINEAR)
+        paste(im, a, x - a.width / 2, 545 - a.height / 2)
+        words(im, b['name'], x, 750, fit(b['name'], 54, 400 if len(good) > 1 else 820), RED, PAPER, 0)
+
+
+def plea(film, q, bag, day):
+    """The little brother calls, the elder one is worried and finds something in his bag."""
+    good = {q[c]['send']: q[c] for c in 'AB'}
+    good = [b for b in bag if b['n'] in good]
+    bg = T.scenery(day['now']['ani'], int(day['date'][5:7]), T.dice(film.state, 'walk'))
+
+    def shot(clip, face_to=None, page=None):
+        def f(t, d):
+            im = place(bg, 'day', 40 * t)
+            shake = 9 * math.sin(t * 38) if clip == 'ani_surp_f' else 0
+            put_dog(im, clip, t, W / 2 + shake, 820)
+            if page:
+                page(im, t)
+            if page in (None, idea):  # the bag covers the place of the badge
+                badge(im, day['n'])
+            return im
+        return f
+
+    def idea(im, t):
+        k = back(min(1, t / .25 + .2))
+        x, y, r = 760, 620, 88 * k
+        d = ImageDraw.Draw(im)
+        for i in range(8):
+            a = i * math.pi / 4 + t
+            d.line((x + r * 1.3 * math.cos(a), y + r * 1.3 * math.sin(a), x + r * 1.65 * math.cos(a), y + r * 1.65 * math.sin(a)), fill=GOLD, width=14)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=GOLD, outline=NAVY, width=8)
+        words(im, '！', x, y, max(8, round(120 * k)), NAVY, GOLD, 0)
+    film.shot(shot('ani_surp_f'), [('ani', T.P.PANIC)], fx=[(0, 'surprise', .7)])
+    film.shot(shot('ani_happy_f', page=idea), [('ani', T.P.IDEA)], fx=[(0, 'sparkle', .7)])
+    film.shot(shot('ani_look_s', page=lambda im, t: bag_page(im, bag, t)), [], least=1.9, fx=[(0, 'whoosh', .4)] + [(.3 + .3 * i, 'count', .5) for i in range(5)])
+    film.shot(shot('ani_happy_f', page=lambda im, t: bag_page(im, bag, t, good)), [('ani', T.P.FOUND)], fx=[(.2, 'good', .7)])
+
+
+def delivery(film, old, day):
+    """To the post office, over the sea, to the little brother; and the elder one is relieved."""
+    choice = old['question'][old['adopted']]
+    bg = T.scenery(old['now']['ani'] if 'now' in old else old['after']['ani'], int(day['date'][5:7]), T.dice(film.state, 'walk'))
+
+    def go(t, d):
+        im = place(bg, 'day', 0)
+        put_prop(im, 'post', 720, t, FOOT - 40)
+        x = -80 + 400 * ease(t / 1.1)
+        run = t < 1.1
+        put_dog(im, 'ani_run_s' if run else 'ani_happy_f', t, x, 660)
+        a = thing('parcel', 190)
+        paste(im, a, x + (150 if run else 190) - a.width / 2, FOOT - a.height + (-150 - 16 * abs(math.sin(t * 9)) if run else 20))
+        return im
+    film.shot(go, [('ani', T.P.POST)], fx=[(.14 * i, 'step', .5) for i in range(8)])
+    c = Chart(film.route, film.state)
+    k = cams(c)
+
+    def fly_(t, d):
+        u = ease((t - .2) / (d - .5))
+        im = c.draw(k['whole'], t)
+        z = k['whole'][2]
+        p, q = [((s[0] - k['whole'][0]) * z + W / 2, (s[1] - k['whole'][1]) * z + H / 2) for s in (c.spot(c.now['ani']), c.spot(c.now['oto']))]
+        dr = ImageDraw.Draw(im)
+        spot = lambda v: (p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v - 330 * math.sin(math.pi * v))
+        for i in range(40):
+            if i / 40 < u and i % 2 == 0:
+                dr.line((*spot(i / 40), *spot((i + 1) / 40)), fill=(255, 255, 255), width=9)
+        x, y = spot(u)
+        a = thing('parcel', 150)
+        paste(im, a, x - a.width / 2, y - a.height / 2 - 40)
+        credit(im)
+        return im
+    film.shot(fly_, [('nar', T.P.CARRY)], least=2.6, fx=[(.1, 'whoosh', .5), (.9, 'horn', .4)])
+
+    def there(t, d):
+        im = place('tropic', 'day', 60)
+        put_dog(im, 'oto_happy_f', t, 700, 760, flip=True)
+        a = thing(choice['pic'], 300)
+        s = back(min(1, t / .3 + .1))
+        a = a.resize((max(2, round(a.width * s)), max(2, round(a.height * s))), Image.BILINEAR)
+        shadow(im, 280, FOOT, 110)
+        paste(im, a, 280 - a.width / 2, FOOT + 14 - a.height - 14 * abs(math.sin(t * 5)))
+        title(im, 'とどいた！', t, 480, 130)
+        return im
+    film.shot(there, [('oto', choice['end'])], fx=[(0, 'great', .8)], tail=.35)
+
+    def calm(t, d):
+        im = place(bg, 'evening', 30 * t)
+        put_dog(im, 'ani_sit_f', t, W / 2, 860)
+        if old['move']['ani_ride']:
+            sheet(im, W / 2, 440, 860, 230, -1, True)
+            words(im, 'てくてく歩いて', W / 2, 392, 50, INK, PAPER, 0)
+            words(im, f'＋{km(round(old["move"]["ani_ride"] * ease(t / 1.2)))}', W / 2, 474, 92, GREEN, PAPER, 0)
+        return im
+    film.shot(calm, [('ani', T.P.RELIEF)], least=2.2, fx=[(1., 'good', .6)])
+
+
 def choices(im, q, u, sub=True):
     sheet(im, W / 2, 610, 980, 640, 0, True, pop=max(.05, back(min(1, u / .25))))
     if u < .22:
         return
     d = ImageDraw.Draw(im)
-    words(im, '次はどうする？', W / 2, 390, 84, NAVY, PAPER, 0)
+    words(im, '弟に、何をする？' if q['kind'] == 'sos' and q['A']['send'] == q['B']['send'] else 'どっちを送る？' if q['kind'] == 'sos' else '次はどうする？', W / 2, 390, 84, NAVY, PAPER, 0)
     for i, c in enumerate('AB'):
         if u < .5 + .3 * i:
             continue
@@ -846,11 +970,14 @@ def make(route, state):
             badge(im, day['n'])
             belly(im, state['ani']['stamina'])
             return im
-        film.shot(hook, [('ani', q['say'])], least=1.9, tail=.1, lead=.05, fx=[(0, 'surprise', .8)])
+        film.shot(hook, [('oto' if q['kind'] == 'sos' else 'ani', q['say'])], least=1.9, tail=.1, lead=.05, fx=[(0, 'surprise', .8)])
         # 2. the vote and what came of it
         film.bgm(r.choice(['walk1', 'walk2', 'walk3']))
         choice, g = old['question'][old['adopted']], old['grade']
-        res = result_picture(old['question'], old, choice, g)
+        oq = old['question']
+        if oq['kind'] == 'sos':  # the choice was made where the elder brother is
+            oq = {**oq, 'bg': T.scenery(old['after']['ani'], int(day['date'][5:7]), T.dice(state, 'walk'))}
+        res = result_picture(oq, old, choice, g)
 
         def vote(t, d):
             im = res(0, d).filter(ImageFilter.GaussianBlur(10))
@@ -871,14 +998,17 @@ def make(route, state):
                 words(im, f'＋{km(round(old["move"]["ani_ride"] * ease(t / 1.2)))}', W / 2, 474, 92, GREEN, PAPER, 0)
             return im
         lines = [('nar', choice['end'])] + ([('nar', g['line'])] if g else [])
-        film.shot(outcome, lines, least=2.4, fx=[(1.0, 'great' if g and g['grade'] == 'great' else 'good', .7)] + (
-            [(0, {'train': 'train', 'bus': 'car', 'truck': 'car', 'ship': 'horn'}[choice['by']], .5)] if choice['by'] else []))
+        if old['question']['kind'] == 'sos':
+            delivery(film, old, day)
+        else:
+            film.shot(outcome, lines, least=2.4, fx=[(1.0, 'great' if g and g['grade'] == 'great' else 'good', .7)] + (
+                [(0, {'train': 'train', 'bus': 'car', 'truck': 'car', 'ship': 'horn'}[choice['by']], .5)] if choice['by'] else []))
         bag = state.get('bag', [])
         if bag and bag[-1]['n'] == old['n']:
             def gift(t, d):
                 im = place(T.scenery(old['after']['ani'], int(day['date'][5:7]), T.dice(state, 'walk')), 'day', 30 * t)
                 put_dog(im, 'ani_happy_f', t, W / 2, 760)
-                present(im, bag, t)
+                present(im, bag, t, len(state.get('sent', [])))
                 return im
             film.shot(gift, [('ani', T.P.BAG[len(bag) % 3])], least=2.2, fx=[(.1, 'whoosh', .4), (.35, 'sparkle', .7)])
         # 3. the numbers: how far the cheers carried them
@@ -914,6 +1044,8 @@ def make(route, state):
             belly(im, state['ani']['stamina'])
             return im
         film.shot(today, [('nar', q['tell'])], fx=[(0, 'whoosh', .4)] + ([(0, q['id'], .5)] if q['id'] in ('rain', 'wind') else []))
+        if q['kind'] == 'sos':
+            plea(film, q, state['bag'], day)
     if day['n'] == 3:
         news(film)
     question(film, q, day)
@@ -1136,7 +1268,7 @@ def reunion(film):
             put_dog(im, 'ani_happy_f', t, 330, 620)
             put_dog(im, 'oto_happy_f', t + .2, 760, 560, flip=True)
             sheet(im, W / 2, 560, 1000, 700, 0, True)
-            words(im, f'おみやげ、ぜんぶで {len(bag)}こ！', W / 2, 275, 62, RED, PAPER, 0)
+            words(im, f'おみやげ、ぜんぶで {len(bag) + len(state.get("sent", []))}こ！', W / 2, 275, 62, RED, PAPER, 0)
             rows, shown = -(-len(bag) // 6), min(len(bag), int(t / d * 1.25 * len(bag)) + 1)
             page = max(0, -(-shown // 6) - 4)  # the last four rows
             for i, b in enumerate(bag[page * 6:shown]):

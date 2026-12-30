@@ -199,6 +199,10 @@ def settle(route, state, likes, reposts, votes):
     ani['stamina'] = min(FULL, empty + MEAL * reposts)
     move.update(meals=reposts, stamina=[before, empty, ani['stamina']])
     day.update(move=move, adopted=adopted, percent=percent(votes), after=snapshot(route, state))
+    if choice.get('send'):  # it leaves the bag and reaches the younger brother
+        gone = next(b for b in state['bag'] if b['n'] == choice['send'])
+        state['bag'].remove(gone)
+        state.setdefault('sent', []).append({**gone, 'sent': day['n']})
     if choice.get('gift'):
         state.setdefault('bag', []).append({'n': day['n'], 'pic': choice['gift'][0], 'name': choice['gift'][1]})
     if together(route, state):

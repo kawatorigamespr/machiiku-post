@@ -108,6 +108,7 @@ def caption(day, state):
         story = '日本のいちばん北にいる兄ちゃんと、いちばん南にいる弟。\nみんなの応援で、2匹を会わせる物語が始まります🐕'
     else:
         story = q['tell'] + ('\n🆕 今日から、毎日の選択肢とおみやげが新しくなりました！' if n == 3 else '')
+    sent = f"（弟にとどけた物：{len(state['sent'])}こ）" if state.get('sent') else ''
     return f"""【旅の{n}日目】{head}
 
 {story}
@@ -120,7 +121,7 @@ def caption(day, state):
 📍兄ちゃん：{a['ani']['pref']}{a['ani']['town']}
 📍弟：{a['oto']['pref']}{a['oto']['town']}（ずっと待っています）
 🍚 兄ちゃんのスタミナ：{a['ani']['stamina']}%
-🎁 かばんの中のおみやげ：{len(state.get('bag', []))}こ
+🎁 かばんの中のおみやげ：{len(state.get('bag', []))}こ{sent}
 2匹をつなぐ道は、あと{a['route_m'] / 1000:,.1f}km
 
 日本地図の街づくりゲームを開発中のアカウントがお届けする、毎日16:00の連続アニメです。

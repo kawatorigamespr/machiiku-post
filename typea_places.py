@@ -153,7 +153,62 @@ NEWS = ['今日から、旅が、もっと楽しくなるよ！', 'AでもBで�
 OPEN = [('ani', 'happy', 'これ、ぜんぶ、おまえへのおみやげだ！'), ('oto', 'happy', 'わあ！こんなに！ぜんぶ、宝物にするね！')]
 
 
+# The younger brother calls for help. The elder one looks into his bag, takes it to the post office, and it arrives.
+# id: headline, what the little one calls, which presents help, his thanks
+NEEDS = {
+    'hungry': ('おなかすいたよお！', '兄ちゃーん、おなかすいたよお……', 'milk mochi ikameshi apple senbei biscuit bread candy mikan carrot bento manju butter', 'もぐもぐ……おいしい！兄ちゃん、ありがとう！'),
+    'cold': ('さむいよお！', '兄ちゃーん、夜の風が、さむいよお……', 'muffler hat towel', 'わあ、あったかい！兄ちゃん、ありがとう！'),
+    'lonely': ('さびしいよお！', '兄ちゃーん、ひとりは、さびしいよお……', 'photo card yakei iruka yukiph letter squid woodbear', '兄ちゃんが、そばにいるみたい！ありがとう！'),
+    'bored': ('たいくつだよお！', '兄ちゃーん、することがなくて、たいくつだよお……', 'ball bubbles plane origami book woodhorse sled', 'わーい、楽しい！兄ちゃん、ありがとう！'),
+    'dark': ('くらくて、こわいよお！', '兄ちゃーん、くらくて、こわいよお……', 'lamp lantern star charm crabcharm suzu bell', 'もう、こわくないよ！兄ちゃん、ありがとう！'),
+}
+CALLED = '南の島の弟から、声がとどいた！'
+PANIC = 'えっ、たいへんだ！ど、どうしよう！'
+IDEA = 'そうだ！かばんの中に、何かあるかも！'
+FOUND = 'あった！これなら、ぴったりだ！'
+POST = '郵便局へ、ダッシュ！これを、弟にとどけてください！'
+CARRY = '兄ちゃんの荷物は、海をこえて、南の島へ！'
+RELIEF = 'よかったあ……。ほっとしたよ！'
+WITH = ('手紙もそえて送る', '似顔絵もそえて送る')  # when only one thing fits
+SOS_EVERY, SOS_FROM = 6, 6  # days
+
+
+def call(bag, past, r):
+    """The question of a day on which the little brother needs something, or None when nothing in the bag would help."""
+    fit = {}
+    for k, (_, _, pics, _) in NEEDS.items():
+        d = {b['name']: b for b in bag if b['pic'] in pics.split()}
+        if d:
+            fit[k] = list(d.values())
+    if not fit:
+        return None
+    asked = [q['id'][4:] for q in past if q['kind'] == 'sos']
+    two_ = [k for k in fit if len(fit[k]) > 1 and k not in asked[-2:]]  # better when there is something to choose
+    some = two_ or [k for k in fit if k not in asked[-2:]] or list(fit)
+    last = {k: max([i for i, a in enumerate(asked) if a == k] or [-1]) for k in some}
+    k = r.choice([k for k in some if last[k] == min(last.values())])
+    head, say, _, thanks = NEEDS[k]
+    if len(fit[k]) > 1:
+        c = r.sample(fit[k], 2)
+        A, B = (dict(side(b['name'] + 'を送る', thanks), send=b['n'], pic=b['pic']) for b in c)
+    else:
+        b = fit[k][0]
+        A, B = (dict(side(w, thanks), send=b['n'], pic=b['pic']) for w in WITH)
+    return dict(id='sos ' + k, kind='sos', go=WALK, bg='tropic', props=[], head=head, tell=CALLED, say=say, mood='surp', sky=None, safe='A', A=A, B=B)
+
+
+def sendable():
+    pics = ' '.join(v[2] for v in NEEDS.values()).split()
+    g = [q[c]['gift'] for d in (LOCAL, ANY, STATION, ROAD, SEA) for q in d.values() for c in 'AB'] + list(KEEPSAKE.values())
+    return list(dict.fromkeys(x[1] for x in g if x and x[0] in pics))
+
+
 def spoken():
+    yield from [('nar', '', CALLED), ('ani', 'surp', PANIC), ('ani', 'happy', IDEA), ('ani', 'happy', FOUND), ('ani', 'happy', POST), ('nar', '', CARRY), ('ani', 'happy', RELIEF)]
+    for _, say, _, thanks in NEEDS.values():
+        yield from [('oto', 'sad', say), ('oto', 'happy', thanks)]
+    for s in [n + 'を送る' for n in sendable()] + list(WITH):
+        yield from [('nar', '', f'{k}、{s}！') for k in 'AB']
     for q in [*LOCAL.values(), *ANY.values(), *STATION.values(), *ROAD.values(), *SEA.values()]:
         yield from [('nar', '', q['tell']), ('ani', q['mood'], q['say'])]
         for k in 'AB':

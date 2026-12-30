@@ -255,6 +255,11 @@ def next_situation(route, state, month):
     if spot in P.LOCAL and 'local ' + spot not in ever:
         return new('local ' + spot, 'local', P.LOCAL[spot], go=P.WALK)
     since = next((i for i, q in enumerate(reversed(past)) if q['kind'] == 'ride'), 99)
+    called = next((i for i, q in enumerate(reversed(past)) if q['kind'] == 'sos'), 99)
+    if len(past) >= P.SOS_FROM and called >= P.SOS_EVERY and since >= 1 and state['oto']['s'] - s > 100_000:
+        q = P.call(state.get('bag', []), past, r)
+        if q:
+            return q
     if place['pref'] not in SOUTH and (since >= 2 or since == 1 and r.random() < .5):
         near = {**P.STATION, **P.ROAD}
         id = fresh(near)
