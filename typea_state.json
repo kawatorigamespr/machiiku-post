@@ -3,9 +3,9 @@
  "status": "running",
  "start": "2026-12-29",
  "ani": {
-  "s": 0,
-  "cheer": 0,
-  "ride": 0,
+  "s": 46134,
+  "cheer": 30,
+  "ride": 46104,
   "waiting": 0,
   "stamina": 100
  },
@@ -86,7 +86,105 @@
    "media_id": "18129748267935557",
    "posted_at": "2026-12-29T16:00:00+09:00",
    "cutoff": "2026-12-30T15:00:00+09:00",
-   "count_status": "done"
+   "count_status": "done",
+   "move": {
+    "ani_cheer": 30,
+    "ani_ride": 46104,
+    "by": "bus",
+    "to": "稚内駅",
+    "meals": 1,
+    "stamina": [
+     100,
+     80,
+     100
+    ]
+   },
+   "adopted": "A",
+   "percent": {
+    "A": 100,
+    "B": 0
+   },
+   "after": {
+    "ani": {
+     "s": 46134,
+     "cheer": 30,
+     "ride": 46104,
+     "waiting": 0,
+     "stamina": 100,
+     "lon": 141.67677,
+     "lat": 45.417151,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2869760,
+    "route_m": 4311729
+   },
+   "grade": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-30",
+   "question": {
+    "id": "train",
+    "kind": "ride",
+    "bg": "station",
+    "props": [
+     "staff"
+    ],
+    "head": "駅に着いた！",
+    "tell": "駅に着いた！電車なら、ぐっと弟に近づける！",
+    "say": "電車にするか、歩いていくか……",
+    "mood": "look",
+    "safe": "A",
+    "A": {
+     "label": "電車に乗る",
+     "end": "電車に乗って、がたん、ごとん！弟に、ぐっと近づいた！",
+     "prop": "train",
+     "by": "train"
+    },
+    "B": {
+     "label": "歩いて進む",
+     "end": "自分の足で、一歩ずつ！景色も楽しみながら進んだ！",
+     "prop": null,
+     "by": null
+    }
+   },
+   "now": {
+    "ani": {
+     "s": 46134,
+     "cheer": 30,
+     "ride": 46104,
+     "waiting": 0,
+     "stamina": 100,
+     "lon": 141.67677,
+     "lat": 45.417151,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2869760,
+    "route_m": 4311729
+   },
+   "film_status": "made"
   }
  ]
 }
