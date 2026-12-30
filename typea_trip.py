@@ -1,7 +1,8 @@
 """How far he gets on a day. The vote decides what he takes or does, the likes decide how far it brings him:
 
 0 likes: he oversleeps. A few: something happens and he gets off after likes x 10 m. More: a kind truck takes him 5 km
-further. The goal of the week: the next town. Twice the goal: an express to the town after that. Four times: a plane.
+further. The goal of the week: the next town. Twice the goal: an express to the town after that. Twenty times: a plane, meant to be
+very rare.
 No network and no clock here. Lines are Japanese; every one is recorded beforehand (see spoken).
 """
 import math
@@ -12,6 +13,7 @@ REVIEW = 7        # days between two looks at the goal
 FIRST = 3         # the day on which the likes got this meaning
 LADDER = [3, 4, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 5000, 7000, 10000]
 HOPS = {'town': 1, 'express': 2, 'plane': 5}
+SKY = 20          # times the goal for the plane: a rare, special day (the user wants it hard to reach)
 
 
 def middle(goal):
@@ -20,7 +22,7 @@ def middle(goal):
 
 
 def tier(likes, goal):
-    return ('sleep' if likes == 0 else 'plane' if likes >= 4 * goal else 'express' if likes >= 2 * goal else 'town' if likes >= goal
+    return ('sleep' if likes == 0 else 'plane' if likes >= SKY * goal else 'express' if likes >= 2 * goal else 'town' if likes >= goal
             else 'truck' if likes >= middle(goal) else 'mishap')
 
 
@@ -29,7 +31,7 @@ def table(goal):
     m = middle(goal)
     span = lambda a, b: f'{a}個' if a == b else f'{a}〜{b}個'
     return [(span(1, m - 1), 'ドタバタで途中下車'), (span(m, goal - 1), 'トラックで5km'), (f'{goal}個', '隣の町に到着！'),
-            (f'{goal * 2}個', '特急で2つ先の町！'), (f'{goal * 4}個', '飛行機でひとっ飛び！')]
+            (f'{goal * 2}個', '特急で2つ先の町！'), (f'{goal * SKY}個', '飛行機でひとっ飛び！')]
 
 
 def review(state):
