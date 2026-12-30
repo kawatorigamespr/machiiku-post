@@ -1,9 +1,8 @@
 """The choices of the journey since day 3: both answers bring the elder brother equally far. They differ in the way, in whom
 he meets and in the present he carries to his brother. A present is [picture in typea/art/prop, name]; core.settle packs it.
 
-go: metres walked on that day whatever is chosen ('ride' questions and ships go to the next station or port instead).
+How far he gets on that day is decided by the likes (typea_trip.py).
 """
-WALK = 10_000
 
 
 def side(label, end, gift=None, prop=None, by=None, sky=None):
@@ -194,7 +193,7 @@ def call(bag, past, r):
     else:
         b = fit[k][0]
         A, B = (dict(side(w, thanks), send=b['n'], pic=b['pic']) for w in WITH)
-    return dict(id='sos ' + k, kind='sos', go=WALK, bg='tropic', props=[], head=head, tell=CALLED, say=say, mood='surp', sky=None, safe='A', A=A, B=B)
+    return dict(id='sos ' + k, kind='sos', bg='tropic', props=[], head=head, tell=CALLED, say=say, mood='surp', sky=None, safe='A', A=A, B=B)
 
 
 def sendable():

@@ -5,6 +5,7 @@ shows a new one and asks A or B. Nothing here is advice about real animals or re
 """
 import copy
 import typea_places as P
+import typea_trip as trip
 from typea_core import HUNGRY, dice
 
 NORTH, TOHOKU = {'北海道'}, {'青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'}
@@ -253,7 +254,7 @@ def next_situation(route, state, month):
         return new(id, 'ship', P.SEA[id])
     spot = route.spot(s)
     if spot in P.LOCAL and 'local ' + spot not in ever:
-        return new('local ' + spot, 'local', P.LOCAL[spot], go=P.WALK)
+        return new('local ' + spot, 'local', P.LOCAL[spot])
     since = next((i for i, q in enumerate(reversed(past)) if q['kind'] == 'ride'), 99)
     called = next((i for i, q in enumerate(reversed(past)) if q['kind'] == 'sos'), 99)
     if len(past) >= P.SOS_FROM and called >= P.SOS_EVERY and since >= 1 and state['oto']['s'] - s > 100_000:
@@ -275,7 +276,7 @@ def next_situation(route, state, month):
         fit = [k for k in fit if E[k]['bg'] in ('city', 'port', 'onsen')] or ([] if any_ else fit)
     if any_ and (not fit or r.random() < .5):
         id = r.choice(any_)
-        return new(id, 'any', P.ANY[id], go=P.WALK)
+        return new(id, 'any', P.ANY[id])
     if not fit:
         fit = [k for k, e in E.items() if place['pref'] in e['where'] and month in e['months'] and k not in used[-5:]]
     local = [k for k in fit if len(E[k]['where']) < 20]  # what belongs to the region comes more often
@@ -284,7 +285,7 @@ def next_situation(route, state, month):
     for c in 'AB':
         if id + c in P.KEEPSAKE:
             q[c]['gift'] = list(P.KEEPSAKE[id + c])
-    return {'id': id, 'kind': 'event', 'go': P.WALK, **q}
+    return {'id': id, 'kind': 'event', **q}
 
 
 def grade(state, question, adopted):
@@ -316,7 +317,7 @@ def spoken(route):
     for q in [*E.values(), *RIDES.values(), SHIP]:
         out += [('nar', '', q['tell']), ('ani', q['mood'], q['say'])]
         out += [('nar', '', q[k]['end']) for k in 'AB'] + [('nar', '', f"{k}、{q[k]['label']}！") for k in 'AB']
-    out += list(P.spoken())
+    out += list(P.spoken()) + list(trip.spoken())
     out += [('nar', '', t) for g in GRADES.values() for t in g[1]] + [('nar', '', t) for t in [*CALL, ASK, *HOOKS.values()]]
     out += [('ani', 'happy', t) for v in ANI_END.values() for t in v]
     out += [('oto', 'sad' if k == 'far' else 'happy', t) for k, v in OTO_END.items() for t in v]

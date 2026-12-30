@@ -5,7 +5,7 @@ half way is simply continued by the next one: nothing is counted twice and nothi
 Usage: typea.py run
 """
 import copy, datetime as dt, json, os, pathlib, subprocess, sys, time, traceback
-import post, typea_core as C, typea_story as T
+import post, typea_core as C, typea_story as T, typea_trip as trip
 import typea_vote
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -107,16 +107,18 @@ def caption(day, state):
     elif n == 1:
         story = '日本のいちばん北にいる兄ちゃんと、いちばん南にいる弟。\nみんなの応援で、2匹を会わせる物語が始まります🐕'
     else:
-        story = q['tell'] + ('\n🆕 今日から、毎日の選択肢とおみやげが新しくなりました！' if n == 3 else '')
+        story = q['tell'] + ('\n🆕 今日から、いいねの数で、行ける所が変わります！' if n == trip.FIRST else f"\n🆕 今日から、いいね{day['goal']}個で隣の町へ！" if day['goal'] != day['goal_before'] else '')
     sent = f"（弟にとどけた物：{len(state['sent'])}こ）" if state.get('sent') else ''
+    steps = '\n'.join(f'・{a}：{b}' for a, b in trip.table(day.get('goal', trip.GOAL)))
     return f"""【旅の{n}日目】{head}
 
 {story}
 
-{rest}❤️ いいね1つで、兄ちゃんが10m進みます
+{rest}❤️ いいね1つで、兄ちゃんが10m進みます。さらに、数で行ける所が変わります
+{steps}
 🔁 再投稿1つで、兄ちゃんにごはん1杯（スタミナ＋{C.MEAL}%）
 🐾 移動した日は、おなかがすいてスタミナ−{C.TIRE}%
-🎒 AでもBでも、進むきょりは同じ！ 選んだおみやげは、再会の日に弟へわたします
+🎒 AでもBでも、進むきょりは同じ！ おみやげは、再会の日に弟へわたします
 
 📍兄ちゃん：{a['ani']['pref']}{a['ani']['town']}
 📍弟：{a['oto']['pref']}{a['oto']['town']}（ずっと待っています）
@@ -125,7 +127,7 @@ def caption(day, state):
 2匹をつなぐ道は、あと{a['route_m'] / 1000:,.1f}km
 
 日本地図の街づくりゲームを開発中のアカウントがお届けする、毎日16:00の連続アニメです。
-※物語はフィクションです。動物や天気の場面は演出です。
+※物語はフィクションです。乗り物の窓から出るなどの場面は、まねしないでください。
 地図：© OpenStreetMap contributors／国土地理院 標高タイル
 声：AivisSpeech（morioki・kokuren_voice・コハク）
 
@@ -160,7 +162,9 @@ def verify(film, seconds):
 
 
 def new_day(route, state, date):
-    state['days'].append({'n': len(state['days']) + 1, 'date': date,
+    before, goal = state.get('goal', trip.GOAL), trip.review(state)
+    state['goal'] = goal
+    state['days'].append({'n': len(state['days']) + 1, 'date': date, 'goal': goal, 'goal_before': before,
                           'question': T.next_situation(route, state, int(date[5:7])) if state['status'] == 'running' else state['days'][-1]['question'],
                           'now': C.snapshot(route, state)})
     return state['days'][-1]
@@ -279,7 +283,7 @@ def run(folder='/tmp'):
     start_others(today)
     m = day['move']
     post.notify(f"【兄弟犬の旅】{new['n']}日目の動画ができました（16:00に投稿）。\n\n前日の数：いいね{last['likes']}件、再投稿{last['reposts']}件、投票 A {last['votes']['A']}票・B {last['votes']['B']}票\n"
-                f"兄ちゃん：応援で{m['ani_cheer']}m、乗り物と歩きで{m['ani_ride'] / 1000:.1f}km\nスタミナ：{m['stamina'][0]}% → {m['stamina'][2]}%（ごはん{m['meals']}杯）\nおみやげ：{len(work.get('bag', []))}こ\n残り：{day['after']['route_m'] / 1000:,.1f}km"
+                f"兄ちゃん：応援で{m['ani_cheer']}m、乗り物で{m['ani_ride'] / 1000:.1f}km\n次の目標：いいね{new['goal']}個で隣の町\nスタミナ：{m['stamina'][0]}% → {m['stamina'][2]}%（ごはん{m['meals']}杯）\nおみやげ：{len(work.get('bag', []))}こ\n残り：{day['after']['route_m'] / 1000:,.1f}km"
                 + ('\n\n※15:00から大きくおくれて数えたため、しめきり後のいいねが入っているかもしれません。' if last['count_status'] == 'late' else ''))
 
 

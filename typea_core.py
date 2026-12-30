@@ -3,9 +3,11 @@
 One line runs from Cape Soya (0 m) to the southern end of Hateruma. Its length on land is the length of real
 walking routes. A like moves the elder brother 10 m along it. The younger one waits at the southern end and never
 moves. On a day on which the elder one moved he gets hungry; a repost is a meal and gives him stamina again.
-Rides (train, bus, ship) and his own walk of the day are booked apart from these cheers; they do not depend on the vote. Metres are integers.
+Rides (train, bus, ship, plane) are booked apart from these cheers; how far they go depends on the number of likes
+(typea_trip.py), never on the vote. Metres are integers.
 """
 import bisect, hashlib, json, math, pathlib, random, re, unicodedata
+import typea_trip as trip
 
 HERE = pathlib.Path(__file__).resolve().parent / 'typea'
 STEP = 10  # metres for one like
@@ -100,7 +102,7 @@ def sail(route, dog, way):
 
 
 def stroll(route, dog, limit, metres):
-    """His own walk of the day: at most to the next station, the harbour or his brother. Returns (metres, town)."""
+    """A lift of some metres: at most to the next station, the harbour or his brother. Returns (metres, town)."""
     x = route.section(dog['s'], 1)
     if not x or x['kind'] == 'ship':
         return None
@@ -116,7 +118,7 @@ def ride(route, dog, limit):
     x = route.section(dog['s'], 1)
     if not x or x['kind'] == 'ship':
         return None
-    m = route.next_mark(dog['s'], 1, NEAR_STATION + 1)
+    m = route.next_mark(dog['s'], 1, 1001)
     if not m or m[0] > x['to']:
         m = [x['to'], next(n for a, n in route.marks if a == x['to'])]
     to, name = (limit, '弟のいる場所') if m[0] >= limit else m
@@ -177,16 +179,30 @@ def settle(route, state, likes, reposts, votes):
     walk(route, ani, 1, move['ani_cheer'])
     adopted = winner(votes, day['question']['safe'])
     choice = day['question'][adopted]
+    move['tier'] = trip.tier(likes, day.get('goal', trip.GOAL))  # the likes decide how far, the answer how
     if not together(route, state):
-        got = None
-        if (route.section(ani['s'], 1) or {}).get('kind') == 'ship':
-            got, by = sail(route, ani, 1), 'ship'
-        elif choice['by'] in ('train', 'bus', 'truck'):
-            got, by = ride(route, ani, oto['s']), choice['by']
-        elif day['question'].get('go'):  # both answers bring him equally far
-            got, by = stroll(route, ani, oto['s'], day['question']['go']), 'walk'
-        if got:
-            move.update(ani_ride=got[0], by=by, to=got[1])
+        at_sea = (route.section(ani['s'], 1) or {}).get('kind') == 'ship'
+        by = choice['by'] or ('bus' if route.place(ani['s'])['pref'] in trip.SOUTH else dice(state, 'vehicle').choice(['train', 'train', 'bus']))
+        if at_sea:
+            by = 'ship'
+        elif by == 'ship':  # the last likes brought him off the pier
+            by = 'bus'
+        hops = trip.HOPS.get(move['tier'], 1 if at_sea and likes else 0)  # nobody gets off in the middle of the sea
+        if move['tier'] in ('mishap', 'truck') and not at_sea:
+            move['mishap'] = trip.pick(state, route.place(ani['s']), dice(state, 'mishap'))
+            if move['tier'] == 'truck':
+                got = stroll(route, ani, oto['s'], trip.LIFT)
+                if got:
+                    move.update(ani_ride=got[0], to=got[1])
+        for _ in range(hops):
+            if ani['s'] >= oto['s']:
+                break
+            sea = (route.section(ani['s'], 1) or {}).get('kind') == 'ship'
+            got = sail(route, ani, 1) if sea else ride(route, ani, oto['s'])
+            if not got:
+                break
+            move.update(ani_ride=move['ani_ride'] + got[0], to=got[1])
+        move['by'] = by
     over = ani['s'] - oto['s']
     if over > 0:  # they meet where the younger one is; nobody goes past the other
         back = min(over, move['ani_ride'])

@@ -5,7 +5,7 @@ film(route, state, out) makes the video of the last day in the state. Needs Pill
 import functools, json, math, multiprocessing, pathlib, random, subprocess, wave, io
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
-import typea_core as C, typea_story as T
+import typea_core as C, typea_story as T, typea_trip as trip
 
 HERE = pathlib.Path(__file__).resolve().parent / 'typea'
 W, H, FPS, SR = 1080, 1920, 30, 48000
@@ -90,7 +90,7 @@ SIZE = dict(bear=720, fox=430, tanuki=400, rabbit=400, monkey=440, deer=620, cat
             tree_down=300, rocks=420, sakura=1000, momiji=960, sun=640, penguin=470, clock=760, cow=560, taiko=640, wakare=720)
 SIZE.update({k: 330 for k in 'stamp shell hokki towel milk stone spoon mochi star card ramen sled plane muffler ticket bell photo medal feather crabcharm glass woodbear '
              'butter ikameshi squid lamp apple suzu lantern charm woodhorse senbei biscuit origami bread book candy mikan letter ball bubbles carrot hat bento manju petal leaf'.split()})
-SIZE.update(post=640, parcel=250, yakei=250, iruka=300, yukiph=300, heartstone=260, karuishi=230, towel=230, stone=200, mochi=210, card=250, ramen=250, sled=190, plane=230, muffler=230, ticket=200, glass=190, butter=170, ikameshi=170, biscuit=200,
+SIZE.update(sheep=400, bag=300, jet=430, post=640, parcel=250, yakei=250, iruka=300, yukiph=300, heartstone=260, karuishi=230, towel=230, stone=200, mochi=210, card=250, ramen=250, sled=190, plane=230, muffler=230, ticket=200, glass=190, butter=170, ikameshi=170, biscuit=200,
             origami=240, candy=230, letter=230, bento=180, manju=180, hokki=240, shell=240, woodbear=300)
 
 
@@ -574,40 +574,325 @@ def situation(q, day, moving=False):
     return f
 
 
+def at_sea(sky, t):
+    sea = Image.new('RGBA', (W, H - 1190), (20, 110, 170, 255))
+    im = gradient(sky if sky in ('night', 'evening') else 'day').copy()
+    if sky == 'night':
+        sea.paste((10, 34, 84, 255), (0, 0, W, H - 1190))
+    im.alpha_composite(sea, (0, 1190))
+    dr = ImageDraw.Draw(im)
+    for i in range(9):
+        for j in range(5):
+            x = (i * 170 + j * 80 - t * (90 + 40 * j)) % 1400 - 160
+            dr.arc((x, 1210 + j * 60, x + 120, 1240 + j * 60), 190, 350, fill=(190, 230, 250), width=6)
+    a = prop('ship', 700)
+    y = 10 * math.sin(t * 2.4)
+    paste(im, a, W / 2 - a.width / 2, 590 + y)
+    paste(im, face('ani').resize((210, 210)), W / 2 - 105, 1000 + y)
+    return im
+
+
+def vehicle(im, by, t, x, rider=True, moving=True):
+    """Train, bus or truck running to the right, the brother looks out."""
+    a = prop(by, SIZE[by] if by != 'train' else 420)
+    y = FOOT + 10 - a.height + (5 * abs(math.sin(t * 16)) if moving else 0)
+    if by == 'truck' and rider:
+        put_dog(im, 'ani_happy_f', t, x - 150, 500, FOOT - 330)
+    shadow(im, x, FOOT, 420)
+    a = a.transpose(Image.FLIP_LEFT_RIGHT) if by == 'truck' else a
+    paste(im, a, x - a.width / 2, y)
+    if by != 'truck' and rider:
+        paste(im, face('ani').resize((104, 104)), x - 40, y + a.height * (.24 if by == 'bus' else .30))
+
+
+SEATS = {'train': ((238, 228, 204), (30, 122, 118)), 'bus': ((228, 236, 240), (196, 70, 58)), 'truck': ((226, 214, 196), (120, 84, 56))}
+
+
+def inside(by, bg, t):
+    """Inside a vehicle: windows with the country going by, a bench, a floor. It rocks a little."""
+    wall, seat = SEATS[by]
+    im = Image.new('RGBA', (W, H), wall + (255,))
+    d = ImageDraw.Draw(im)
+    bob = round(4 * math.sin(t * 13))
+    out = place(bg, 'day', 520 * t).crop((0, 560, W, 1160))
+    mask = Image.new('L', (W, 600), 0)
+    m = ImageDraw.Draw(mask)
+    for x in (40, 390, 740):
+        m.rounded_rectangle((x, 0, x + 300, 420), 40, fill=255)
+        d.rounded_rectangle((x - 16, 384 + bob, x + 316, 836 + bob), 52, fill=tuple(round(c * .78) for c in wall))
+    im.paste(out, (0, 400 + bob), mask)
+    d.rectangle((0, 0, W, 210), fill=tuple(round(c * .9) for c in wall))
+    d.rounded_rectangle((-60, 940 + bob, W + 60, 1200 + bob), 60, fill=seat)
+    d.rounded_rectangle((-60, 1150 + bob, W + 60, 1290 + bob), 40, fill=tuple(round(c * .8) for c in seat))
+    d.rectangle((0, 1262, W, H), fill=(142, 118, 96))
+    for y in (1330, 1470, 1640):
+        d.line((0, y, W, y), fill=(126, 103, 83), width=6)
+    if by != 'truck':
+        for i in range(5):  # straps
+            x = 120 + i * 210 + 16 * math.sin(t * 5 + i)
+            d.line((120 + i * 210, 200, x, 300), fill=(120, 110, 100), width=9)
+            d.ellipse((x - 34, 296, x + 34, 364), outline=(250, 250, 246), width=13)
+    return im
+
+
+@functools.lru_cache(4)
+def stone_dog(size):
+    """The statue that looks like the little brother."""
+    a = dog('oto_happy_f', 0, size, True)
+    g = ImageEnhance.Contrast(a.convert('L')).enhance(.62).point([min(255, int(v * .72 + 34)) for v in range(256)])
+    return Image.merge('RGBA', (g, g, g.point([min(255, v + 8) for v in range(256)]), a.getchannel('A')))
+
+
+def heart(im, x, y, r, col=RED):
+    d = ImageDraw.Draw(im)
+    d.polygon([(x + r * 1.05 * math.sin(u) ** 3, y - r * (13 * math.cos(u) - 5 * math.cos(2 * u) - 2 * math.cos(3 * u) - math.cos(4 * u)) / 15) for u in [i * math.pi / 24 for i in range(48)]], fill=col)
+
+
+def pill(im, s, y, col=RED, size=58, u=1.):
+    """A round label with a heart: the likes that are needed."""
+    size = fit(s, size, 800)
+    w = font(size).getlength(s) / 2 + 80
+    k = back(min(1, max(.05, u)))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((W / 2 - w * k, y - 54 * k, W / 2 + w * k, y + 54 * k), 54 * k, fill=(255, 255, 255), outline=col, width=8)
+    if u >= 1:
+        heart(im, W / 2 - w + 62, y, 30, col)
+        d.text((W / 2 + 34, y), s, font=font(size), fill=col, anchor='mm')
+
+
+def aim(goal):
+    return f'{goal}個で、隣の町へ！'
+
+
+def scene_after(old, day, state):
+    return T.scenery(old['now']['ani'], int(day['date'][5:7]), T.dice(state, 'walk'))
+
+
+def journey(film, old, day):
+    """How far the likes brought him: overslept, off the train too early, a kind truck, the next town, an express, a plane."""
+    move, bg = old['move'], scene_after(old, day, film.state)
+    kind, by, likes = move['tier'], move['by'], old['likes']
+    sea = by == 'ship'
+    town = old['after']['ani']['town'] if old['after']['ani']['pref'] else move['to']
+    if kind == 'sleep':
+        def dream(t, d):
+            im = place(bg, 'morning', 0)
+            put_dog(im, 'ani_sleep_f', t, W / 2 - 60, 860)
+            e = ImageDraw.Draw(im)
+            for x, y, r in ((610, 960, 20), (670, 890, 32)):
+                e.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255))
+            e.ellipse((560, 440, 1030, 850), fill=(255, 255, 255))
+            put = dog('oto_happy_f', int(t * 15) % len(frames('oto_happy_f')), 430)
+            paste(im, put, 795 - 215, 830 - 430 * .82)
+            title(im, 'ぐうぐう……', t, 330, 100, PAPER)
+            return im
+        film.shot(dream, [trip.SLEEP[0]], fx=[(0, 'miss', .0001)])
+
+        def late(t, d):
+            im = place('port' if sea else bg, 'day', 0)
+            x = W * .55 + 900 * max(0, t - .25) ** 1.6
+            if sea:
+                put_prop(im, 'ship', x, t, FOOT - 40)
+            elif x < 1700:
+                vehicle(im, by, t, x, rider=False)
+            put_dog(im, 'ani_surp_f', t, 330, 760)
+            title(im, '乗りおくれた！', t, 480, 120)
+            return im
+        film.shot(late, [trip.SLEEP[1]], least=2.2, fx=[(.1, 'horn' if sea else 'train' if by == 'train' else 'car', .6)])
+        return
+    if 'mishap' in move:
+        m = trip.MISHAPS[move['mishap']]
+        mishap(film, move['mishap'], m, by, bg, depart=old['question']['kind'] == 'ride' and kind == 'mishap')
+        if kind == 'truck':
+            def lift(t, d):
+                im = place(bg, 'evening', 460 * t)
+                vehicle(im, 'truck', t, -380 + 920 * ease(t / .9))
+                sheet(im, W / 2, 440, 900, 240, -1, True)
+                words(im, '親切なトラックで', W / 2, 390, 56, INK, PAPER, 0)
+                words(im, f'＋{km(round(move["ani_ride"] * ease(t / 1.2)))}', W / 2, 478, 96, GREEN, PAPER, 0)
+                return im
+            film.shot(lift, [trip.TRUCK], fx=[(0, 'car', .6), (1.1, 'coin', .6)])
+        return
+    if sea and kind != 'plane':
+        if kind == 'express':
+            def ports(t, d):
+                im = at_sea('day', t)
+                title(im, '2つ先の港まで！', t, 480, 110)
+                return im
+            film.shot(ports, [], least=1.8, fx=[(0, 'great', .7)])
+        return
+    if kind == 'town':
+        ride_day = old['question']['kind'] == 'ride'
+
+        def arrive(t, d):
+            im = place('station' if by == 'train' else bg, 'day', 200 * ease(t / 1.))
+            x = -300 + (W * .5 + 300) * ease(t / .9)
+            if t < d * .45:
+                vehicle(im, by, t, x, moving=t < .9)
+            else:
+                vehicle(im, by, t, W * .5 + 1200 * ((t - d * .45) / .9) ** 2, rider=False)
+                put_dog(im, 'ani_happy_f', t, W / 2, 800)
+            title(im, '隣の町に、到着！', t, 400, 108)
+            if t > .7:
+                label(im, W / 2, 560, f'{town}　＋{km(move["ani_ride"])}', BLUE)
+            return im
+        film.shot(arrive, ([] if ride_day else [trip.TOWN[0]]) + [trip.TOWN[1]], fx=[(0, 'train' if by == 'train' else 'car', .6), (.2, 'great', .7)])
+    elif kind == 'express':
+        def fast(t, d):
+            im = place(bg, 'day', 0)
+            big = place(bg, 'day', min(1150, 520 * t)).filter(ImageFilter.BoxBlur(5))
+            im.paste(big)
+            vehicle(im, 'train', t, W * .5 + 60 * math.sin(t * 2))
+            weather(im, 'wind', t)
+            title(im, '特急だ！', t, 420, 150)
+            label(im, W / 2, 590, f'2つ先の {town}へ　＋{km(move["ani_ride"])}', BLUE)
+            return im
+        film.shot(fast, [trip.EXPRESS], fx=[(0, 'train', .7), (.2, 'great', .7), (1.2, 'whoosh', .5)])
+    else:
+        def sky_(t, d):
+            im = gradient('day').copy()
+            e = ImageDraw.Draw(im)
+            for a, b, c in _flakes[:16]:
+                x, y, r = (a * 1800 - (260 + 420 * c) * t) % 1800 - 300, 300 + b * 1300, 40 + 60 * c
+                for q, h in ((-1.1, .75), (0, 1), (1.1, .7)):
+                    e.ellipse((x + q * r - r * h, y - r * h, x + q * r + r * h, y + r * h), fill=(255, 255, 255))
+            a = prop('jet', SIZE['jet'])
+            k = min(1.25, 980 / a.width)
+            a = a.resize((round(a.width * k), round(a.height * k)), Image.BILINEAR)
+            x, y = -500 + (W / 2 + 500) * ease(t / .9), 960 - 60 * ease(t / 2) + 14 * math.sin(t * 2.2)
+            paste(im, a, x - a.width / 2, y - a.height / 2)
+            paste(im, face('ani').resize((170, 170)), x + a.width * .12, y - a.height / 2 - 40)
+            title(im, 'ひとっ飛び！', t, 420, 140)
+            label(im, W / 2, 590, f'{town}まで　＋{km(move["ani_ride"])}', BLUE)
+            return im
+        film.shot(sky_, list(trip.PLANE), fx=[(0, 'whoosh', .8), (.2, 'great', .8)])
+
+
+def mishap(film, id, m, by, bg, depart):
+    """First inside the vehicle: what happens. Then outside: he is off again."""
+    head, _, _, thing_, way = m
+    clip = {'belly': 'ani_tired_s', 'nap': 'ani_sleep_f', 'wrong': 'ani_look_s', 'statue': 'ani_happy_f', 'grandma': 'ani_happy_f', 'bread': 'ani_happy_f'}.get(id, 'ani_surp_f')
+
+    def aboard(t, d):
+        im = inside(by, bg, t)
+        put_dog(im, 'ani_happy_f' if t < .5 and id not in ('nap', 'belly') else clip if id != 'nap' or t < d * .45 else 'ani_surp_f', t, 330 + (7 * math.sin(t * 40) if t > .5 and clip == 'ani_surp_f' else 0), 760, FOOT + 40)
+        k = ease((t - .25) / .5)
+        if id in ('bear', 'monkey', 'grandma'):
+            put_prop(im, thing_, 1350 - 560 * k, t, FOOT + 60, .92 if id == 'bear' else 1.05, 24 if id != 'grandma' else 0)
+            if id == 'monkey':
+                paste(im, thing('ticket', 150), 1290 - 560 * k, 830 + 14 * math.sin(t * 8))
+            if id == 'grandma':
+                paste(im, thing('bento', 170), 470, 1240)
+        elif id == 'onigiri':
+            a = prop('musubi', 200).rotate(-t * 420, Image.BICUBIC, expand=True)
+            paste(im, a, 420 + 420 * max(0, t - .4) - a.width / 2, FOOT + 10 - a.height / 2 - 40 * abs(math.sin(t * 7)))
+        elif id == 'bag':
+            u = min(1, max(0, (t - .3) / 1.3))
+            a = thing('bag', round(330 - 190 * u)).rotate(-300 * u, Image.BICUBIC, expand=True)
+            paste(im, a, 640 + 250 * u - a.width / 2, 1130 - 560 * u - 120 * math.sin(math.pi * u) - a.height / 2)
+            weather(im, 'wind', t)
+        elif id == 'statue':
+            a = stone_dog(300)
+            x = 1010 - 260 * t
+            im.paste(a.crop((0, 0, 300, 250)), (round(x - 150), 580), a.crop((0, 0, 300, 250)))
+        elif id == 'bread':
+            for i in range(3):
+                x = 760 + i * 90 + 20 * math.sin(t * 3 + i)
+                ImageDraw.Draw(im).line([(x + 18 * math.sin(v * .9 + t * 5), 760 + v * 26) for v in range(12)], fill=(255, 255, 255), width=12)
+            paste(im, thing('bread', 260), 720, 1060)
+        elif id == 'sheep':
+            for i in range(3):
+                a = prop('sheep', 230)
+                b = a.crop((0, 0, a.width, 190))
+                im.paste(b, (round(1080 - 230 * t + i * 330), 612), b)
+        elif id == 'wrong':
+            words(im, '← 反対！', 760, 1020, 96, PAPER, RED)
+        elif id == 'nap' and t < d * .45:
+            words(im, 'Zzz……', 700, 930 - 30 * t, 100, PAPER, NAVY)
+        if t > .45:
+            title(im, head, t - .45, 300, fit(head, 116, 940))
+        return im
+    lines = ([('nar', trip.GO)] if depart else []) + [('ani', m[1])]
+    if depart:
+        def start(t, d):
+            im = place(bg, 'day', 420 * t)
+            vehicle(im, by, t, W * .5 + 40 * math.sin(t * 1.3))
+            return im
+        film.shot(start, lines[:1], tail=.05, fx=[(0, 'train' if by == 'train' else 'car', .6)])
+        lines = lines[1:]
+    film.shot(aboard, lines, least=1.8, fx=[(.4, 'surprise', .7)] + ([(.4, 'wind', .5)] if id == 'bag' else []))
+
+    def off(t, d):
+        im = place(bg, 'day', 0)
+        gone = W * .46 + 1300 * max(0, t - .35) ** 1.5
+        if id == 'sheep':
+            vehicle(im, by, t, 300, rider=False, moving=False)
+        elif gone < 1750:
+            vehicle(im, by, t, gone if id != 'wrong' else W - gone, rider=False)
+        u = min(1, max(0, (t - .1) / .75))
+        x, y = 480 - 130 * u, FOOT
+        if way == 'jump':  # out of the window in a high arc
+            y = FOOT - (1 - u) * 230 - 330 * math.sin(math.pi * u) * (1.5 if id == 'sneeze' else 1)
+        land = u >= 1
+        after = {'bag': 'ani_run_s', 'onigiri': 'ani_run_s', 'monkey': 'ani_run_s', 'wrong': 'ani_run_s', 'belly': 'ani_happy_f', 'grandma': 'ani_happy_f', 'bread': 'ani_happy_f', 'sheep': 'ani_walk_s',
+                 'nap': 'ani_surp_f', 'statue': 'ani_surp_f', 'sneeze': 'ani_sit_f', 'bear': 'ani_run_s'}[id]
+        if id == 'sheep':
+            for i in range(4):
+                put_prop(im, 'sheep', 520 + i * 250 + 60 * math.sin(t + i) - 40 * t, t + i * .3, FOOT - 60 + 30 * (i % 2), .72, 16)
+        if id == 'statue':
+            a = stone_dog(640)
+            shadow(im, 790, FOOT, 190)
+            paste(im, a, 790 - 320, FOOT - 640 * .765)
+        elif id == 'grandma':
+            put_prop(im, 'grandma', 800, t)
+            paste(im, thing('bento', 150), 560, FOOT - 210)
+        elif id == 'bread':
+            put_prop(im, 'bread', 800, t, FOOT, 1.1, 16)
+        elif id == 'bear':  # he only waves from the train
+            pass
+        elif id in ('onigiri', 'bag', 'monkey') and t > .3:
+            v = t - .3
+            size = {'onigiri': 210, 'bag': 280, 'monkey': 420}[id]
+            a = prop(thing_, size) if id == 'monkey' else prop('musubi' if id == 'onigiri' else thing_, size).rotate((-420 if id == 'onigiri' else -80) * v, Image.BICUBIC, expand=True)
+            px = 800 + 60 * math.sin(v * 2)
+            py = FOOT - (0 if id != 'bag' else 330 + 90 * math.sin(v * 3)) - (50 * abs(math.sin(v * 7)))
+            shadow(im, px, FOOT, a.width * .35)
+            paste(im, a, px - a.width / 2, py - a.height + (30 if id == 'onigiri' else 14))
+            if id == 'monkey':
+                paste(im, thing('ticket', 130), px - 170, py - a.height - 30)
+        put_dog(im, after if land else 'ani_surp_f' if way == 'jump' else 'ani_walk_s', t, x, 760, round(y))
+        if t > .75:
+            title(im, '途中下車！', t - .75, 430, 128)
+        return im
+    film.shot(off, [('nar', m[2])], least=2.4, fx=[(.1, 'whoosh', .6), (.8, 'pop', .7)])
+
+
+def goal_news(film, day):
+    """On the days on which the number of likes for the next town changed."""
+    def f(t, d):
+        im = place('city', 'day', 200 * t)
+        put_dog(im, 'ani_happy_f', t, W / 2, 780)
+        sheet(im, W / 2, 500, 960, 380, 1, True, pop=max(.05, back(min(1, t / .25))))
+        if t > .2:
+            words(im, '新しい目標！', W / 2, 400, 74, INK, PAPER, 0)
+            words(im, f'{day["goal_before"]}個 → {day["goal"]}個', W / 2, 510, 100, RED, PAPER, 0)
+            words(im, 'いいねで、隣の町へ！', W / 2, 620, 58, INK, PAPER, 0)
+        return im
+    film.shot(f, [('nar', trip.new_goal(day['goal']))], fx=[(0, 'sparkle', .7)])
+
+
 def result_picture(q, day, choice, grade):
     sky, wx = air(q, day, choice.get('sky'))
     by = choice['by']
 
     def f(t, d):
-        im = place('port' if by == 'ship' else q['bg'], 'day' if sky in ('storm', 'cloud') else sky, 90 * t if not by else 420 * t)
         if by == 'ship':
-            sea = Image.new('RGBA', (W, H - 1190), (20, 110, 170, 255))
-            im = gradient(sky if sky in ('night', 'evening') else 'day').copy()
-            if sky == 'night':
-                sea.paste((10, 34, 84, 255), (0, 0, W, H - 1190))
-            im.alpha_composite(sea, (0, 1190))
-            dr = ImageDraw.Draw(im)
-            for i in range(9):
-                for j in range(5):
-                    x = (i * 170 + j * 80 - t * (90 + 40 * j)) % 1400 - 160
-                    dr.arc((x, 1210 + j * 60, x + 120, 1240 + j * 60), 190, 350, fill=(190, 230, 250), width=6)
-            a = prop('ship', 700)
-            y = 10 * math.sin(t * 2.4)
-            paste(im, a, W / 2 - a.width / 2, 590 + y)
-            paste(im, face('ani').resize((210, 210)), W / 2 - 105, 1000 + y)
+            im = at_sea(sky, t)
         elif by:
-            x = W * .52 + 40 * math.sin(t * 1.3)
-            a = prop(by, SIZE[by] if by != 'train' else 420)
-            y = FOOT + 10 - a.height + 5 * abs(math.sin(t * 16))
-            if by == 'truck':
-                put_dog(im, 'ani_happy_f', t, x - 150, 500, FOOT - 330)
-            shadow(im, x, FOOT, 420)
-            a = a.transpose(Image.FLIP_LEFT_RIGHT) if by == 'truck' else a  # they run to the right
-            paste(im, a, x - a.width / 2, y)
-            if by != 'truck':
-                b = face('ani')
-                paste(im, b.resize((104, 104)), x - 40, y + a.height * (.24 if by == 'bus' else .30))
+            im = place(q['bg'], 'day' if sky in ('storm', 'cloud') else sky, 420 * t)
+            vehicle(im, by, t, W * .52 + 40 * math.sin(t * 1.3))
         else:
+            im = place(q['bg'], 'day' if sky in ('storm', 'cloud') else sky, 90 * t)
             helper = grade and grade['helper']
             p = helper or choice['prop']
             if p:
@@ -858,10 +1143,6 @@ def delivery(film, old, day):
     def calm(t, d):
         im = place(bg, 'evening', 30 * t)
         put_dog(im, 'ani_sit_f', t, W / 2, 860)
-        if old['move']['ani_ride']:
-            sheet(im, W / 2, 440, 860, 230, -1, True)
-            words(im, 'てくてく歩いて', W / 2, 392, 50, INK, PAPER, 0)
-            words(im, f'＋{km(round(old["move"]["ani_ride"] * ease(t / 1.2)))}', W / 2, 474, 92, GREEN, PAPER, 0)
         return im
     film.shot(calm, [('ani', T.P.RELIEF)], least=2.2, fx=[(1., 'good', .6)])
 
@@ -891,7 +1172,7 @@ def help_card(im, u):
     if u < .22:
         return
     d = ImageDraw.Draw(im)
-    for i, (a, b, c) in enumerate((('いいね', '兄ちゃん ＋10m', BLUE), ('再投稿', f'スタミナ ＋{C.MEAL}%', ORANGE), ('コメントのハート', 'AかBを決める', GREEN))):
+    for i, (a, b, c) in enumerate((('いいね', '1個で ＋10m', BLUE), ('再投稿', f'スタミナ ＋{C.MEAL}%', ORANGE), ('コメントのハート', 'AかBを決める', GREEN))):
         y = 420 + i * 142
         d.rounded_rectangle((110, y - 50, 470, y + 50), 50, fill=c)
         d.text((290, y), a, font=font(fit(a, 52, 320)), fill=(255, 255, 255), anchor='mm')
@@ -911,7 +1192,7 @@ def label(im, x, y, s, col):
     d.text((x, y), s, font=font(46, 'b'), fill=col, anchor='mm')
 
 
-def the_map(film, chart_, day, after):
+def the_map(film, chart_, day, after, brief=False):
     c = cams(chart_)
     n = day['n']
     a, o = after['ani'], after['oto']
@@ -945,7 +1226,8 @@ def the_map(film, chart_, day, after):
         credit(im)
         return im
     film.shot(whole, [('ani', T.place_line(a))], least=3.0, lead=1.6, tail=.2, fx=[(.2, 'whoosh', .5), (1.3, 'whoosh', .5)])
-    film.shot(both if n % 2 else little, [], least=1.9, fx=[(0, 'whoosh', .4)])
+    if not brief:
+        film.shot(both if n % 2 else little, [], least=1.9, fx=[(0, 'whoosh', .4)])
 
 
 def make(route, state):
@@ -989,18 +1271,18 @@ def make(route, state):
             im = res(t, d)
             if g:
                 power(im, g, t)
-                if old['move']['ani_ride']:
-                    label(im, W / 2, 690, f'てくてく歩いて ＋{km(old["move"]["ani_ride"])}', GREEN)
-            elif old['move']['ani_ride']:
-                ride = {'train': '列車で移動', 'bus': 'バスで移動', 'truck': 'トラックで移動', 'ship': '船で移動'}.get(choice['by'], 'てくてく歩いて')
+            elif far:
+                ride = {'train': '列車で移動', 'bus': 'バスで移動', 'truck': 'トラックで移動', 'ship': '船で移動'}[old["move"]["by"]]
                 sheet(im, W / 2, 440, 860, 230, -1, True)
                 words(im, ride, W / 2, 392, 50, INK, PAPER, 0)
                 words(im, f'＋{km(round(old["move"]["ani_ride"] * ease(t / 1.2)))}', W / 2, 474, 92, GREEN, PAPER, 0)
             return im
         lines = [('nar', choice['end'])] + ([('nar', g['line'])] if g else [])
+        reach, ride_day = old['move']['tier'], old['question']['kind'] in ('ride', 'ship') and choice['by']
+        far = bool(ride_day) and (reach == 'town' or choice['by'] == 'ship') and old['move']['ani_ride'] > 0
         if old['question']['kind'] == 'sos':
             delivery(film, old, day)
-        else:
+        elif not ride_day or far or choice.get('gift') and reach != 'sleep':  # else the ride itself is told by journey()
             film.shot(outcome, lines, least=2.4, fx=[(1.0, 'great' if g and g['grade'] == 'great' else 'good', .7)] + (
                 [(0, {'train': 'train', 'bus': 'car', 'truck': 'car', 'ship': 'horn'}[choice['by']], .5)] if choice['by'] else []))
         bag = state.get('bag', [])
@@ -1011,6 +1293,7 @@ def make(route, state):
                 present(im, bag, t, len(state.get('sent', [])))
                 return im
             film.shot(gift, [('ani', T.P.BAG[len(bag) % 3])], least=2.2, fx=[(.1, 'whoosh', .4), (.35, 'sparkle', .7)])
+        journey(film, old, day)
         # 3. the numbers: how far the cheers carried them
         lots = old['likes'] >= 10
 
@@ -1020,8 +1303,17 @@ def make(route, state):
             put_dog(im, 'ani_run_s' if lots else 'ani_walk_s' if old['move']['stamina'][0] > C.HUNGRY else 'ani_tired_s', t, 520, 800)
             info(im, old, t)
             return im
-        film.shot(ani_walk, [('ani', T.likes_line(old['likes']))], least=2.4, fx=[(.3 + .1 * i, 'count', .5) for i in range(min(9, old['likes']))] + [(1.2, 'coin', .5)])
+        few = reach in ('mishap', 'truck') and old['likes'] <= trip.SAID
+        film.shot(ani_walk, [('ani', trip.after_all(old['likes']) if few and reach == 'mishap' else T.likes_line(old['likes']))], least=2.4, fx=[(.3 + .1 * i, 'count', .5) for i in range(min(9, old['likes']))] + [(1.2, 'coin', .5)])
 
+        if old['likes'] == old.get('goal', trip.GOAL) - 1 and old['move']['by'] != 'ship':
+            def nearly(t, d):
+                im = place(scene_after(old, day, state), 'evening', 0)
+                put_dog(im, 'ani_surp_f', t, W / 2 + 8 * math.sin(t * 36), 820)
+                title(im, 'あと1個！', t, 440, 160)
+                pill(im, aim(old.get('goal', trip.GOAL)), 620)
+                return im
+            film.shot(nearly, [('ani', trip.NEARLY)], fx=[(0, 'surprise', .7)])
         n, empty = old['reposts'], old['move']['stamina'][1]
 
         def eat(t, d):
@@ -1034,7 +1326,7 @@ def make(route, state):
             return im
         film.shot(eat, [('ani', T.reposts_line(n, empty))], least=2.6, fx=[(.9 + .1 * i, 'count', .5) for i in range(min(9, n))] + ([(1.8, 'coin', .5)] if n else []))
         # 4. where they are
-        the_map(film, Chart(route, state), day, old['after'])
+        the_map(film, Chart(route, state), day, old['after'], brief=film.t > 27 or day['n'] == trip.FIRST or 'sos' in (q['kind'], old['question']['kind']))
         # 5. today's situation in full
         film.bgm('event')
 
@@ -1046,34 +1338,46 @@ def make(route, state):
         film.shot(today, [('nar', q['tell'])], fx=[(0, 'whoosh', .4)] + ([(0, q['id'], .5)] if q['id'] in ('rain', 'wind') else []))
         if q['kind'] == 'sos':
             plea(film, q, state['bag'], day)
-    if day['n'] == 3:
-        news(film)
+    if day['n'] == trip.FIRST:
+        news(film, day['goal'])
+    elif day.get('goal_before', day.get('goal')) != day.get('goal'):
+        goal_news(film, day)
     question(film, q, day)
     ending(film, day, r)
     return film
 
 
-def news(film):
-    """Once, on the day on which the choices became new."""
+def news(film, goal):
+    """Once, on the day on which the likes began to decide how far he gets."""
     N = T.P.NEWS
     film.bgm('walk2')
 
-    def one(t, d):
-        im = place('snow', 'day', 200 * t)
-        put_dog(im, 'ani_run_s', t, 520, 800)
-        title(im, '選ぶのが、\nもっと楽しく！', t, 480, 120)
+    def steps(t, d):
+        im = place('snow', 'day', 160 * t)
+        put_dog(im, 'ani_run_s', t, W / 2, 620)
+        sheet(im, W / 2, 610, 1000, 720, 0, True, pop=max(.05, back(min(1, t / .25))))
+        if t > .2:
+            words(im, 'いいねの数で、行ける所が変わる！', W / 2, 320, 56, INK, PAPER, 0)
+            for i, (a, b) in enumerate(trip.table(goal)):
+                if t < .45 + .4 * i:
+                    break
+                y, col = 432 + i * 116, ((150, 130, 118), GREEN, RED, BLUE, ORANGE)[i]
+                ImageDraw.Draw(im).rounded_rectangle((74, y - 48, 372, y + 48), 48, fill=col)
+                heart(im, 126, y, 26, (255, 255, 255))
+                words(im, a, 250, y, 50, (255, 255, 255), col, 0)
+                words(im, b, 400, y, fit(b, 50, 590), col, PAPER, 0, anchor='lm')
         return im
-    film.shot(one, [('nar', N[0])], fx=[(0, 'sparkle', .7)])
+    film.shot(steps, [('nar', N[0]), ('nar', trip.NEWS[0])], tail=.6, fx=[(0, 'sparkle', .7)] + [(.45 + .4 * i, 'pop', .5) for i in range(5)])
 
     def same(t, d):
         im = place('snow', 'day', 260)
         put_prop(im, 'wakare', W / 2, t)
         sheet(im, W / 2, 470, 960, 260, 1, True, pop=max(.05, back(min(1, t / .25))))
         if t > .2:
-            words(im, 'A も B も', W / 2, 410, 74, INK, PAPER, 0)
+            words(im, 'A か B で、することを選ぶ！', W / 2, 410, 62, INK, PAPER, 0)
             words(im, '進むきょりは同じ！', W / 2, 525, 84, RED, PAPER, 0)
         return im
-    film.shot(same, [('nar', N[1])], fx=[(.1, 'coin', .6)])
+    film.shot(same, [('nar', trip.NEWS[1])], fx=[(.1, 'coin', .6)])
 
     def keep(t, d):
         im = place('coast', 'evening', 30 * t)
@@ -1096,6 +1400,8 @@ def question(film, q, day):
     def ask(t, d):
         im = scene(t + 4, d)
         choices(im, q, t)
+        if t > 1.2 and day.get('goal'):
+            pill(im, aim(day['goal']), 996, u=(t - 1.2) / .25)
         return im
     film.shot(ask, [('nar', T.ASK), ('nar', f"A、{q['A']['label']}！"), ('nar', f"B、{q['B']['label']}！")], tail=.5, fx=[(0, 'ask', .8), (.5, 'pop', .6), (.8, 'pop', .6)])
 
@@ -1110,8 +1416,11 @@ def ending(film, day, r):
         put_dog(im, 'ani_happy_f', t, 400, 760)
         put_prop(im, 'gohan', 800, t, FOOT + 14)
         help_card(im, t)
+        if t > .5 and day.get('goal'):
+            pill(im, aim(day['goal']), 880, u=(t - .5) / .25)
         return im
-    film.shot(card, [('nar', call)], fx=[(.05, 'whoosh', .4), (.4, 'pop', .5)])
+    if day['n'] != trip.FIRST:  # on that day everything was just explained
+        film.shot(card, [('nar', call)], fx=[(.05, 'whoosh', .4), (.4, 'pop', .5)])
     ani = day['n'] % 3 == 0
     who = 'ani' if ani else 'oto'
     line = r.choice((T.ANI_END if ani else T.OTO_END)[stage])
