@@ -151,7 +151,7 @@
  {
   "id": "typeb-ryosan",
   "day": 1,
-  "time": "11:30",
+  "time": "10:12",
   "type": "reel",
   "files": [
    "media/b/ryosan.mp4"
@@ -165,7 +165,7 @@
  {
   "id": "typeb-nendo",
   "day": 1,
-  "time": "11:35",
+  "time": "10:17",
   "type": "reel",
   "files": [
    "media/b/nendo.mp4"
@@ -179,7 +179,7 @@
  {
   "id": "typeb-juju1",
   "day": 1,
-  "time": "11:40",
+  "time": "10:22",
   "type": "reel",
   "files": [
    "media/b/juju1.mp4"
