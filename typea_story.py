@@ -3,6 +3,8 @@
 Each video tells how yesterday's situation ended (the answer chosen by the comments, helped by the cheers), then
 shows a new one and asks A or B. Nothing here is advice about real animals or real weather; it is a story.
 """
+import copy
+import typea_places as P
 from typea_core import HUNGRY, dice
 
 NORTH, TOHOKU = {'北海道'}, {'青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'}
@@ -229,38 +231,55 @@ def scenery(place, month, r):
 
 
 def next_situation(route, state, month):
-    """The situation shown today. Rides come at least every third day, the same event not within 25 days."""
+    """The situation shown today. After a travel day come one or two days on foot: first what belongs to the place, then
+    a fork, a rest, somebody he meets or an event. The same one does not come again within 25 days."""
     r = dice(state, 'situation')
     s = state['ani']['s']
     place = route.place(s)
     x = route.section(s, 1)
     bg = scenery(place, month, r)
-    if x and x['kind'] == 'ship':
-        return {'id': 'ship', 'kind': 'ship', **SHIP}
     past = [d['question'] for d in state['days']]
-    since = next((i for i, q in enumerate(reversed(past)) if q['kind'] == 'ride'), 99)
-    if len(past) == 0 or since >= 2 or r.random() < .4:
-        if route.near_station(s):
-            id = 'train'
-        else:
-            id = 'bus' if [q['id'] for q in past if q['id'] in ('bus', 'truck')][-1:] != ['bus'] else 'truck'
-        q = {'id': id, 'kind': 'ride', **RIDES[id]}
-        q['bg'] = q['bg'] or bg
-        return q
     used = [q['id'] for q in past[-25:]]
+    ever = {q['id'] for q in past}
+
+    def new(id, kind, q, **k):
+        return {'id': id, 'kind': kind, **q, 'bg': q['bg'] or bg, **k}
+
+    def fresh(d):  # the one that was not seen for the longest time
+        last = {k: max([i for i, q in enumerate(past) if q['id'] == k] or [-1]) for k in d}
+        return r.choice([k for k in d if last[k] == min(last.values())])
+    if x and x['kind'] == 'ship':
+        id = 'ship1' if 'ship1' not in used else fresh(P.SEA)
+        return new(id, 'ship', P.SEA[id])
+    spot = route.spot(s)
+    if spot in P.LOCAL and 'local ' + spot not in ever:
+        return new('local ' + spot, 'local', P.LOCAL[spot], go=P.WALK)
+    since = next((i for i, q in enumerate(reversed(past)) if q['kind'] == 'ride'), 99)
+    if place['pref'] not in SOUTH and (since >= 2 or since == 1 and r.random() < .5):
+        near = {**P.STATION, **P.ROAD}
+        id = fresh(near)
+        return new(id, 'ride', near[id])
     wet = month in WINTER and place['pref'] in NORTH | TOHOKU
+    any_ = [k for k in P.ANY if k not in used]
     fit = [k for k, e in E.items() if place['pref'] in e['where'] and month in e['months'] and k not in used]
     if wet:  # nothing green while the ground is white
-        fit = [k for k in fit if E[k]['bg'] in ('snow', 'port', 'coast', 'onsen', 'city')] or fit
+        fit = [k for k in fit if E[k]['bg'] in ('snow', 'port', 'coast', 'onsen', 'city')]
     else:
         fit = [k for k in fit if E[k]['bg'] != 'snow'] or fit
     if place['town'] in CITIES:
-        fit = [k for k in fit if E[k]['bg'] in ('city', 'port', 'onsen')] or fit
+        fit = [k for k in fit if E[k]['bg'] in ('city', 'port', 'onsen')] or ([] if any_ else fit)
+    if any_ and (not fit or r.random() < .5):
+        id = r.choice(any_)
+        return new(id, 'any', P.ANY[id], go=P.WALK)
     if not fit:
         fit = [k for k, e in E.items() if place['pref'] in e['where'] and month in e['months'] and k not in used[-5:]]
     local = [k for k in fit if len(E[k]['where']) < 20]  # what belongs to the region comes more often
     id = r.choice(local if local and r.random() < .6 else sorted(fit))
-    return {'id': id, 'kind': 'event', **{k: v for k, v in E[id].items() if k not in ('where', 'months')}}
+    q = copy.deepcopy({k: v for k, v in E[id].items() if k not in ('where', 'months')})
+    for c in 'AB':
+        if id + c in P.KEEPSAKE:
+            q[c]['gift'] = list(P.KEEPSAKE[id + c])
+    return {'id': id, 'kind': 'event', 'go': P.WALK, **q}
 
 
 def grade(state, question, adopted):
@@ -292,6 +311,7 @@ def spoken(route):
     for q in [*E.values(), *RIDES.values(), SHIP]:
         out += [('nar', '', q['tell']), ('ani', q['mood'], q['say'])]
         out += [('nar', '', q[k]['end']) for k in 'AB'] + [('nar', '', f"{k}、{q[k]['label']}！") for k in 'AB']
+    out += list(P.spoken())
     out += [('nar', '', t) for g in GRADES.values() for t in g[1]] + [('nar', '', t) for t in [*CALL, ASK, *HOOKS.values()]]
     out += [('ani', 'happy', t) for v in ANI_END.values() for t in v]
     out += [('oto', 'sad' if k == 'far' else 'happy', t) for k, v in OTO_END.items() for t in v]

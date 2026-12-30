@@ -3,7 +3,7 @@
 One line runs from Cape Soya (0 m) to the southern end of Hateruma. Its length on land is the length of real
 walking routes. A like moves the elder brother 10 m along it. The younger one waits at the southern end and never
 moves. On a day on which the elder one moved he gets hungry; a repost is a meal and gives him stamina again.
-Rides (train, bus, ship) are booked apart from these cheers. Metres are integers.
+Rides (train, bus, ship) and his own walk of the day are booked apart from these cheers; they do not depend on the vote. Metres are integers.
 """
 import bisect, hashlib, json, math, pathlib, random, re, unicodedata
 
@@ -37,8 +37,16 @@ class Route:
 
     def place(self, s):
         """{'pref':…, 'town':…} on land; the ship's name at sea."""
+        x, y = self.section(s, 1), self.section(s, -1)
+        if x and y and x['kind'] == 'ship' and y['kind'] == 'walk':
+            s -= 1  # at the harbour he is still on land
         i = bisect.bisect_right([p[0] for p in self.places], s) - 1
         return {'pref': self.places[max(i, 0)][1], 'town': self.places[max(i, 0)][2]}
+
+    def spot(self, s, far=25_000):
+        """The station or port he passed last, without its last letter, if it is not far behind."""
+        m = [n for a, n in self.marks if s - far <= a <= s + 50]
+        return re.sub('[駅港]$', '', m[-1]) if m else None
 
     def next_mark(self, s, way, least=1):
         m = [x for x in self.marks if (x[0] - s) * way >= least]
@@ -89,6 +97,18 @@ def sail(route, dog, way):
         rest, dog['waiting'] = dog['waiting'], 0
         walk(route, dog, way, rest)
     return n, m[1]
+
+
+def stroll(route, dog, limit, metres):
+    """His own walk of the day: at most to the next station, the harbour or his brother. Returns (metres, town)."""
+    x = route.section(dog['s'], 1)
+    if not x or x['kind'] == 'ship':
+        return None
+    m = route.next_mark(dog['s'], 1)
+    n = max(0, min(dog['s'] + metres, x['to'], limit, m[0] if m else limit) - dog['s'])
+    dog['s'] += n
+    dog['ride'] += n
+    return n, route.place(dog['s'])['town']
 
 
 def ride(route, dog, limit):
@@ -163,6 +183,8 @@ def settle(route, state, likes, reposts, votes):
             got, by = sail(route, ani, 1), 'ship'
         elif choice['by'] in ('train', 'bus', 'truck'):
             got, by = ride(route, ani, oto['s']), choice['by']
+        elif day['question'].get('go'):  # both answers bring him equally far
+            got, by = stroll(route, ani, oto['s'], day['question']['go']), 'walk'
         if got:
             move.update(ani_ride=got[0], by=by, to=got[1])
     over = ani['s'] - oto['s']
@@ -177,6 +199,8 @@ def settle(route, state, likes, reposts, votes):
     ani['stamina'] = min(FULL, empty + MEAL * reposts)
     move.update(meals=reposts, stamina=[before, empty, ani['stamina']])
     day.update(move=move, adopted=adopted, percent=percent(votes), after=snapshot(route, state))
+    if choice.get('gift'):
+        state.setdefault('bag', []).append({'n': day['n'], 'pic': choice['gift'][0], 'name': choice['gift'][1]})
     if together(route, state):
         state['status'] = 'reunited'
     return day
