@@ -69,7 +69,24 @@
     "line_m": 2891804,
     "route_m": 4357863
    },
-   "film_status": "made"
+   "film_status": "made",
+   "likes": 3,
+   "reposts": 1,
+   "votes": {
+    "A": 1,
+    "B": 0
+   },
+   "hearts": {
+    "A": 1,
+    "B": 0
+   },
+   "ignored_comments": 0,
+   "comments": 2,
+   "read_at": "2026-12-30T15:00:01+09:00",
+   "media_id": "18129748267935557",
+   "posted_at": "2026-12-29T16:00:00+09:00",
+   "cutoff": "2026-12-30T15:00:00+09:00",
+   "count_status": "done"
   }
  ]
 }
