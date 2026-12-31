@@ -163,6 +163,15 @@ def run():
         book['ids'].update(found)
         branch(book)
     tell(plan, book, vids, now)
+    if CHANNEL == 'g':  # an upload whose time left the plan stays private: its publishing time is taken away (nothing is deleted)
+        times = {i['at'] for i in plan}
+        for at in [x for x in book['ids'] if x not in times and when({'at': x}) > now]:
+            v = vids.get(book['ids'][at])
+            if v and v['status'].get('publishAt'):
+                send(API + 'videos?part=status', json.dumps({'id': v['id'], 'status': {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False}}).encode(),
+                     {**auth(), 'Content-Type': 'application/json; charset=UTF-8'}, 'PUT')
+            note(f"{at} {book['ids'].pop(at)} will stay private, it left the plan")
+            branch(book)
     todo = [i for i in plan if now + LEAD < when(i) <= now + AHEAD and i['at'] not in book['ids']]
     for i in todo[:MOST]:
         try:
