@@ -3,11 +3,11 @@
  "status": "running",
  "start": "2026-12-29",
  "ani": {
-  "s": 46134,
-  "cheer": 30,
+  "s": 46154,
+  "cheer": 50,
   "ride": 46104,
   "waiting": 0,
-  "stamina": 100
+  "stamina": 80
  },
  "oto": {
   "s": 4357863,
@@ -201,7 +201,121 @@
    "media_id": "18038078090913755",
    "posted_at": "2026-12-30T16:00:00+09:00",
    "cutoff": "2026-12-31T15:00:00+09:00",
-   "count_status": "done"
+   "count_status": "done",
+   "move": {
+    "ani_cheer": 20,
+    "ani_ride": 0,
+    "by": "train",
+    "to": null,
+    "tier": "mishap",
+    "mishap": "bear",
+    "meals": 0,
+    "stamina": [
+     100,
+     80,
+     80
+    ]
+   },
+   "adopted": "A",
+   "percent": {
+    "A": 100,
+    "B": 0
+   },
+   "after": {
+    "ani": {
+     "s": 46154,
+     "cheer": 50,
+     "ride": 46104,
+     "waiting": 0,
+     "stamina": 80,
+     "lon": 141.676953,
+     "lat": 45.417171,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2869771,
+    "route_m": 4311709
+   },
+   "grade": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-31",
+   "goal": 5,
+   "goal_before": 5,
+   "question": {
+    "id": "local 稚内",
+    "kind": "local",
+    "bg": "port",
+    "props": [
+     "gull"
+    ],
+    "head": "北の港で、より道",
+    "tell": "出発の前に、北の港をひとまわり！",
+    "say": "海のにおいがするぞ！",
+    "mood": "look",
+    "sky": null,
+    "safe": "A",
+    "A": {
+     "label": "駅でスタンプを押す",
+     "end": "旅のスタンプ帳が、一ページうまった！",
+     "prop": "stamp",
+     "by": null,
+     "gift": [
+      "stamp",
+      "旅のスタンプ帳"
+     ],
+     "sky": null
+    },
+    "B": {
+     "label": "港で貝がらをさがす",
+     "end": "港のはしっこで、まっ白な貝がらを見つけた！",
+     "prop": "shell",
+     "by": null,
+     "gift": [
+      "shell",
+      "北の海の貝がら"
+     ],
+     "sky": null
+    }
+   },
+   "now": {
+    "ani": {
+     "s": 46154,
+     "cheer": 50,
+     "ride": 46104,
+     "waiting": 0,
+     "stamina": 80,
+     "lon": 141.676953,
+     "lat": 45.417171,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2869771,
+    "route_m": 4311709
+   },
+   "film_status": "made"
   }
- ]
+ ],
+ "goal": 5
 }
