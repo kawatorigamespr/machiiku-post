@@ -12,7 +12,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           filter: blob:none
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            g
       - run: python3 -u g_check.py
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN_C }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
