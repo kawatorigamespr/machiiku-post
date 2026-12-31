@@ -19,3 +19,4 @@ jobs:
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN_C }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY_C }}

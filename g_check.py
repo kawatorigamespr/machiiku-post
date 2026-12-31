@@ -2,6 +2,7 @@
 import datetime as dt, os, sys, urllib.parse
 import post
 import tiktok
+import youtube
 from tiktok import JST, note
 
 bad, seen = 0, []
@@ -34,8 +35,26 @@ def tik():
     return 'Buffer: ' + ', '.join(f"{x['service']} {x['name']} ({x['type']}{', disconnected' if x['isDisconnected'] or x['isLocked'] else ''})" for x in c)
 
 
-what = open('g/check.txt').read().split()[0]  # the first word: instagram or tiktok
-for f in {'instagram': (account, key, profile, insights), 'tiktok': (tik,)}[what]:
+def you():
+    c = youtube.channel()
+    return f"YouTube: {c['snippet']['title']} {c['snippet'].get('customUrl')}, {c['status']}"
+
+
+def comments():
+    c = youtube.channel()
+    r = youtube.get('commentThreads', part='id', allThreadsRelatedToChannelId=c['id'], maxResults=5)
+    return f"YouTube comments: readable, {len(r.get('items', []))}"
+
+
+def numbers():
+    d = dt.datetime.now(JST).date()
+    q = urllib.parse.urlencode({'ids': 'channel==MINE', 'startDate': d - dt.timedelta(7), 'endDate': d, 'metrics': 'views,likes,shares'})
+    r = youtube.send('https://youtubeanalytics.googleapis.com/v2/reports?' + q, headers=youtube.auth())[1]
+    return 'YouTube numbers: readable, ' + ', '.join(h['name'] for h in r.get('columnHeaders', []))
+
+
+what = open('g/check.txt').read().split()[0]  # the first word: instagram, tiktok or youtube
+for f in {'instagram': (account, key, profile, insights), 'tiktok': (tik,), 'youtube': (you, comments, numbers)}[what]:
     try:
         note(f())
     except Exception as e:
