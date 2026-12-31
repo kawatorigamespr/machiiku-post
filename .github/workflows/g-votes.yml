@@ -1,0 +1,26 @@
+name: g-votes
+on:
+  push:  # changing this file reads the comments of one film; nothing is posted
+    paths: [g/votes-now.txt]
+permissions:
+  contents: write  # the g-votes branch
+concurrency:
+  group: g-votes
+jobs:
+  votes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            g
+      - run: python3 -u g_votes.py
+        env:
+          CHANNEL: g
+          GH_TOKEN: ${{ github.token }}
+          BUFFER_API_KEY: none
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN_C }}
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY_C }}
