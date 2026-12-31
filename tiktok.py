@@ -48,6 +48,8 @@ def other(kind):
     if not config['start_date'] or not config[kind]:
         return []
     for i in post.load('plan.json'):
+        if kind not in i.get('for', [kind]):  # a film for some of the places only
+            continue
         day = dt.date.fromisoformat(config['start_date']) + dt.timedelta(days=i['day'] - 1)
         out.append({'at': i.get(kind + '_at') or f"{day} {i['time']}", 'file': i['files'][0], 'caption': i[kind], 'title': i['title']})
     return out
@@ -125,7 +127,7 @@ def schedule(org, ch, item):
     r = gql('mutation($i: CreatePostInput!) { createPost(input: $i) { __typename ... on PostActionSuccess { post { id status dueAt } } ... on MutationError { message } } }',
             i={'channelId': ch['id'], 'text': item['caption'], 'schedulingType': 'automatic', 'mode': 'customScheduled',
                'dueAt': iso(when(item)), 'assets': [{'video': {'id': upload(org, item['file'])}}],
-               'metadata': {'tiktok': {'isBrandOrganic': True}}})['createPost']  # labelled as promotional
+               'metadata': {'tiktok': {'isBrandOrganic': CHANNEL != 'g'}}})['createPost']  # labelled as promotional
     if 'post' not in r:
         raise RuntimeError(f"{r['__typename']}: {r.get('message')}")
     return r['post']

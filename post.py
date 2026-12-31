@@ -10,7 +10,7 @@ WINDOW = dt.timedelta(hours=3)  # skip anything later than this
 LOOKAHEAD = dt.timedelta(minutes=170)  # long, since GitHub may start only one run in two and a half hours
 NAP = 300  # while waiting, read the schedule again this often (seconds)
 GAP = dt.timedelta(minutes=3)  # never publish faster than this
-CHANNEL = os.environ.get('CHANNEL', '')  # '' the game's accounts, 'b' the comedy accounts, whose files are in b/
+CHANNEL = os.environ.get('CHANNEL', '')  # '' the game's accounts, 'b' the comedy accounts, whose files are in b/, 'g' the theatre accounts, in g/
 OWN = ('plan.json', 'state.json', 'config.json')
 
 
@@ -19,7 +19,7 @@ def load(name):
 
 
 USER = load('config.json')['user'] if CHANNEL else 'machi_iku.game'
-MARK = '【もしドパガキだったらチャンネル】' if CHANNEL else ''
+MARK = {'': '', 'b': '【もしドパガキだったらチャンネル】', 'g': '【なんでもアリ劇場】'}[CHANNEL]
 
 
 def api(path, post=None):
@@ -212,7 +212,7 @@ def run():
         if state.get('_pause', '') > now.isoformat():
             print('paused until', state['_pause'])
             break
-        plan = [i for i in load('plan.json') if i['type'] != 'story' or i['day'] >= config['stories_from_day'] or i.get('test')]
+        plan = [i for i in load('plan.json') if (i['type'] != 'story' or i['day'] >= config['stories_from_day'] or i.get('test')) and 'instagram' in i.get('for', ['instagram'])]
         retry = state.get('_retry', {})
         items = [i for i in due(plan, state, config['start_date'], now) if retry.get(i['id'], '') <= now.isoformat()]
         if not items:

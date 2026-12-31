@@ -90,7 +90,7 @@ def adopt(plan, state, vids):
 
 def upload(item):
     data = download(item['file'])
-    meta = {'snippet': {'title': item['title'], 'description': item['caption'], 'categoryId': '20',
+    meta = {'snippet': {'title': item['title'], 'description': item['caption'], 'categoryId': '23' if CHANNEL == 'g' else '20',
                         'defaultLanguage': 'ja', 'defaultAudioLanguage': 'ja'},
             'status': {'privacyStatus': 'private', 'publishAt': iso(when(item)), 'selfDeclaredMadeForKids': False}}
     head, _ = send(UPLOAD, json.dumps(meta).encode(), {**auth(), 'Content-Type': 'application/json; charset=UTF-8',

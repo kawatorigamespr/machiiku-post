@@ -1,0 +1,28 @@
+name: youtube-g
+on:
+  schedule:  # UTC: around 9 o'clock JST
+    - cron: '53 0,3 * * *'
+  workflow_dispatch:
+  push:  # changing this file runs the program at once
+    paths: [g/youtube-now.txt]
+permissions:
+  contents: write  # the youtube-state branch
+  issues: write  # the notices by mail
+concurrency:
+  group: youtube-g
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            g
+      - run: python3 -u youtube.py run
+        env:
+          CHANNEL: g
+          GH_TOKEN: ${{ github.token }}
+          YOUTUBE_KEY: ${{ secrets.YOUTUBE_KEY_C }}
