@@ -91,7 +91,7 @@ def adopt(plan, state, vids):
 def upload(item):
     data = download(item['file'])
     meta = {'snippet': {'title': item['title'], 'description': item['caption'], 'categoryId': '23' if CHANNEL == 'g' else '20',
-                        'defaultLanguage': 'ja', 'defaultAudioLanguage': 'ja'},
+                        'defaultLanguage': 'ja', 'defaultAudioLanguage': 'ja', **({'tags': item['tags']} if item.get('tags') else {})},
             'status': {'privacyStatus': 'private', 'publishAt': iso(when(item)), 'selfDeclaredMadeForKids': False}}
     head, _ = send(UPLOAD, json.dumps(meta).encode(), {**auth(), 'Content-Type': 'application/json; charset=UTF-8',
                    'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': str(len(data))})
@@ -177,7 +177,7 @@ def run():
             v = vids.get(book['ids'].get(i['at']))
             if v and when(i) > now + LEAD and v['status'].get('publishAt') and v['snippet'].get('description', '').strip() != i['caption'].strip():
                 send(API + 'videos?part=snippet', json.dumps({'id': v['id'], 'snippet': {'title': i['title'], 'description': i['caption'],
-                     'categoryId': '23', 'defaultLanguage': 'ja', 'defaultAudioLanguage': 'ja'}}).encode(),
+                     'categoryId': '23', 'defaultLanguage': 'ja', 'defaultAudioLanguage': 'ja', **({'tags': i['tags']} if i.get('tags') else {})}}).encode(),
                      {**auth(), 'Content-Type': 'application/json; charset=UTF-8'}, 'PUT')
                 note(f"{i['at']} {v['id']} has the new words")
     todo = [i for i in plan if now + LEAD < when(i) <= now + AHEAD and i['at'] not in book['ids']]
