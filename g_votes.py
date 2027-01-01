@@ -1,4 +1,5 @@
-"""Collect the comments of the theatre films, by their deadline. Usage: g_votes.py ("number deadline" in g/votes-now.txt)
+"""Collect the comments of the theatre films, by their deadline. Usage: g_votes.py ("number deadline" in g/votes-now.txt,
+where the number is 2 for the police series, saiban-1 or saiban-2-y for the trials)
 
 Names and words of viewers must not stand in this public place, so the result is written
 encrypted: only the owner's computer can open it. The run's page shows counts only.
@@ -10,7 +11,7 @@ from tiktok import JST, note
 ROOT = pathlib.Path(__file__).resolve().parent
 number, day, clock = (ROOT / 'g/votes-now.txt').read_text().split()[:3]  # 1 2027-01-02 05:00
 END = dt.datetime.fromisoformat(f'{day}T{clock}:00+09:00')
-ITEM = [i for i in post.load('plan.json') if i['id'].split('-')[:2] == ['keisatsu', number]]
+ITEM = [i for i in post.load('plan.json') if i['id'].split('-')[:2] == (number if '-' in number else 'keisatsu-' + number).split('-')[:2]]
 
 
 def row(who, text, at, likes, **more):

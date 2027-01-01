@@ -51,7 +51,7 @@ def other(kind):
         if kind not in i.get('for', [kind]):  # a film for some of the places only
             continue
         day = dt.date.fromisoformat(config['start_date']) + dt.timedelta(days=i['day'] - 1)
-        out.append({'at': i.get(kind + '_at') or f"{day} {i['time']}", 'file': i['files'][0], 'caption': i[kind], 'title': i['title'], 'swap': i.get('swap'), 'tags': i.get('tags', [])})
+        out.append({'at': i.get(kind + '_at') or f"{day} {i['time']}", 'file': i['files'][0], 'caption': i[kind], 'title': i['title'], 'swap': i.get('swap'), 'tags': i.get('tags', []), 'reword': i.get('reword')})
     return out
 
 

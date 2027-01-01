@@ -172,10 +172,11 @@ def run():
                      {**auth(), 'Content-Type': 'application/json; charset=UTF-8'}, 'PUT')
             note(f"{at} {book['ids'].pop(at)} will stay private, it left the plan")
             branch(book)
-    if CHANNEL == 'g':  # new words for a film that is uploaded but not public yet
+    if CHANNEL == 'g':  # new words for a film that is uploaded
         for i in plan:
             v = vids.get(book['ids'].get(i['at']))
-            if v and when(i) > now + LEAD and v['status'].get('publishAt') and v['snippet'].get('description', '').strip() != i['caption'].strip():
+            open_now = i.get('reword') and v and v['status'].get('privacyStatus') == 'public'  # asked for in the plan
+            if v and (open_now or when(i) > now + LEAD and v['status'].get('publishAt')) and v['snippet'].get('description', '').strip() != i['caption'].strip():
                 send(API + 'videos?part=snippet', json.dumps({'id': v['id'], 'snippet': {'title': i['title'], 'description': i['caption'],
                      'categoryId': '23', 'defaultLanguage': 'ja', 'defaultAudioLanguage': 'ja', **({'tags': i['tags']} if i.get('tags') else {})}}).encode(),
                      {**auth(), 'Content-Type': 'application/json; charset=UTF-8'}, 'PUT')
