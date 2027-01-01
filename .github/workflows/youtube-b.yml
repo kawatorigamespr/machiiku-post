@@ -2,6 +2,8 @@ name: youtube-b
 on:
   schedule:  # UTC: shortly after 9, 13 and 17 o'clock JST
     - cron: '53 0,4,8 * * *'
+    - cron: '53 5 * * *'  # 14:53 JST: the channel's daily limit has reset, the 17:00 films still fit
+    - cron: '23 6 * * *'  # 15:23 JST: once more
   workflow_dispatch:
   push:  # changing this file runs the program at once
     paths: [b/youtube-now.txt]
