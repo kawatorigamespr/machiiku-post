@@ -3,11 +3,11 @@
  "status": "running",
  "start": "2026-12-29",
  "ani": {
-  "s": 46154,
-  "cheer": 50,
+  "s": 46164,
+  "cheer": 60,
   "ride": 46104,
   "waiting": 0,
-  "stamina": 80
+  "stamina": 60
  },
  "oto": {
   "s": 4357863,
@@ -331,8 +331,122 @@
    "media_id": "18481556761137272",
    "posted_at": "2026-12-31T16:00:00+09:00",
    "cutoff": "2027-01-01T15:00:00+09:00",
-   "count_status": "done"
+   "count_status": "done",
+   "move": {
+    "ani_cheer": 10,
+    "ani_ride": 0,
+    "by": "bus",
+    "to": null,
+    "tier": "mishap",
+    "mishap": "bread",
+    "meals": 0,
+    "stamina": [
+     80,
+     60,
+     60
+    ]
+   },
+   "adopted": "B",
+   "percent": {
+    "A": 0,
+    "B": 100
+   },
+   "after": {
+    "ani": {
+     "s": 46164,
+     "cheer": 60,
+     "ride": 46104,
+     "waiting": 0,
+     "stamina": 60,
+     "lon": 141.677054,
+     "lat": 45.417182,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2869777,
+    "route_m": 4311699
+   },
+   "grade": null
+  },
+  {
+   "n": 4,
+   "date": "2027-01-01",
+   "goal": 5,
+   "goal_before": 5,
+   "question": {
+    "id": "go7",
+    "kind": "ride",
+    "bg": "snow",
+    "props": [
+     "bus"
+    ],
+    "head": "バスが来たぞ！",
+    "tell": "南へ行くバスが、止まってくれた！",
+    "say": "どの席に、しようかな",
+    "mood": "look",
+    "sky": null,
+    "safe": "A",
+    "A": {
+     "label": "いちばん後ろの席",
+     "end": "いちばん後ろは、広びろ！まちに手をふって、南へ！",
+     "prop": null,
+     "by": "bus",
+     "gift": null,
+     "sky": null
+    },
+    "B": {
+     "label": "いちばん前の席",
+     "end": "いちばん前は、道がよく見える！弟のいる、南へ！",
+     "prop": null,
+     "by": "bus",
+     "gift": null,
+     "sky": null
+    }
+   },
+   "now": {
+    "ani": {
+     "s": 46164,
+     "cheer": 60,
+     "ride": 46104,
+     "waiting": 0,
+     "stamina": 60,
+     "lon": 141.677054,
+     "lat": 45.417182,
+     "pref": "北海道",
+     "town": "稚内市"
+    },
+    "oto": {
+     "s": 4357863,
+     "cheer": 0,
+     "ride": 0,
+     "waiting": 0,
+     "lon": 123.78855,
+     "lat": 24.04671,
+     "pref": "沖縄県",
+     "town": "竹富町"
+    },
+    "line_m": 2869777,
+    "route_m": 4311699
+   },
+   "film_status": "made"
   }
  ],
- "goal": 5
+ "goal": 5,
+ "bag": [
+  {
+   "n": 3,
+   "pic": "shell",
+   "name": "北の海の貝がら"
+  }
+ ]
 }
