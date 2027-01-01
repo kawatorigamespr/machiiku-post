@@ -1,7 +1,7 @@
 name: post-g
 on:
-  schedule:  # UTC: before half past six JST
-    - cron: '12,27,42,57 19,20,21,22 * * *'
+  schedule:  # UTC: before 8 o'clock JST (and a little after, if a run was late)
+    - cron: '12,27,42,57 0,20,21,22,23 * * *'
   workflow_dispatch:
   push:  # changing this file runs the posting program at once
     paths: [g/run-now.txt]
